@@ -523,13 +523,16 @@ export class TeleprompterUI {
 
     if (snapshot.totalBlocks === 0 || snapshot.activeBlockIndex < 0) {
       this.lineStatus.textContent = this.t().noLinesStatus;
+      this.voicePanel.setActiveLine(null);
       return;
     }
 
+    const activeLineNum = snapshot.activeBlockIndex + 1;
     this.lineStatus.textContent = this.t().lineStatus(
-      snapshot.activeBlockIndex + 1,
+      activeLineNum,
       snapshot.totalBlocks
     );
+    this.voicePanel.setActiveLine(activeLineNum);
 
     // Highlight matching section in select dropdown
     let matchedSectionValue: string | null = null;
@@ -970,28 +973,38 @@ export class TeleprompterUI {
 
     let nextText: string;
     let toastMessage: string;
+    let focusBlockIndex: number | null = null;
 
     if (mode === "replace") {
       nextText = text;
       toastMessage = this.t().toastReplacedScript;
       this.scriptSelection = { start: 0, end: 0 };
-    } else if (mode === "insert" && this.scriptSelection !== null && current.trim().length > 0) {
-      const start = Math.min(this.scriptSelection.start, current.length);
-      const end = Math.min(this.scriptSelection.end, current.length);
-      const before = current.slice(0, start).trimEnd();
-      const after = current.slice(end).trimStart();
+    } else if (mode === "insert") {
+      if (this.parsed.blocks.length === 0 || !current.trim()) {
+        nextText = text;
+        toastMessage = this.t().toastReplacedScript;
+        focusBlockIndex = 0;
+      } else {
+        const rawActive = this.engine.getActiveBlockIndex();
+        const targetBlockIndex = Math.max(
+          0,
+          Math.min(this.parsed.blocks.length - 1, rawActive >= 0 ? rawActive : 0)
+        );
+        const sourceLineIndex = this.parsed.blocks[targetBlockIndex].sourceLineIndex;
+        const rawLines = current.replace(/\r\n?/g, "\n").split("\n");
+        const before = rawLines.slice(0, sourceLineIndex + 1).join("\n").trimEnd();
+        const after = rawLines.slice(sourceLineIndex + 1).join("\n").trimStart();
 
-      const parts = [before, text, after].filter((part) => part.length > 0);
-      nextText = parts.join("\n\n");
-
-      const newCursor = before.length > 0 ? before.length + 2 + text.length : text.length;
-      this.scriptSelection = { start: newCursor, end: newCursor };
-      toastMessage = this.t().toastInsertedAtCursor;
+        const parts = [before, text, after].filter((part) => part.length > 0);
+        nextText = parts.join("\n\n");
+        focusBlockIndex = targetBlockIndex + 1;
+        toastMessage = this.t().toastInsertedAfterLine(targetBlockIndex + 1);
+      }
+      this.scriptSelection = { start: nextText.length, end: nextText.length };
     } else {
       nextText = current.trim() ? `${current.trimEnd()}\n\n${text}` : text;
       this.scriptSelection = { start: nextText.length, end: nextText.length };
-      toastMessage =
-        mode === "insert" ? this.t().toastInsertedAtCursor : this.t().toastAppendedScript;
+      toastMessage = this.t().toastAppendedScript;
     }
 
     this.draft = {
@@ -1007,6 +1020,10 @@ export class TeleprompterUI {
 
     if (mode === "replace") {
       this.engine.rewind();
+    } else if (focusBlockIndex !== null) {
+      this.engine.selectBlock(
+        Math.min(focusBlockIndex, Math.max(0, this.parsed.blocks.length - 1))
+      );
     }
     this.reader.focus({ preventScroll: true });
 
@@ -1189,6 +1206,21 @@ export class TeleprompterUI {
     this.hudSpeedUpBtn.addEventListener("click", () => {
       this.setWpm(this.settings.wpm + WPM_STEP, true);
       this.wakePresentationHud();
+    });
+
+    // Click any line/block on the big stage (outside Presentation Mode) to pause & select as active target line
+    this.content.addEventListener("click", (event) => {
+      if (this.presentationMode) return;
+      if (window.getSelection()?.toString()) return;
+
+      const target = event.target as HTMLElement | null;
+      const blockEl = target?.closest<HTMLElement>(".script-block");
+      if (!blockEl || typeof blockEl.dataset.index !== "string") return;
+
+      const index = Number(blockEl.dataset.index);
+      if (Number.isInteger(index) && index >= 0) {
+        this.engine.selectBlock(index);
+      }
     });
 
     // Presentation Mode touch/click zones on reader:

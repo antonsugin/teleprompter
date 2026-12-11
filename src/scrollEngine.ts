@@ -37,6 +37,7 @@ export class ScrollEngine {
 
   private blocks: BlockMetric[] = [];
   private activeBlockIndex = -1;
+  private pinnedBlockIndex: number | null = null;
   private maxScrollTop = 0;
   private contentHeight = 0;
   private guideOffsetPx = 0;
@@ -113,6 +114,7 @@ export class ScrollEngine {
 
   public refreshContent(spokenWordCount: number): void {
     this.spokenWordCount = spokenWordCount;
+    this.pinnedBlockIndex = null;
     this.measureMetrics();
   }
 
@@ -194,6 +196,7 @@ export class ScrollEngine {
     if (this.playing || this.countingDown) return;
     if (this.blocks.length === 0) return;
 
+    this.pinnedBlockIndex = null;
     this.cancelActiveJump();
     this.measureMetrics();
 
@@ -237,6 +240,7 @@ export class ScrollEngine {
   }
 
   public rewind(): void {
+    this.pinnedBlockIndex = null;
     if (this.countingDown) {
       this.cancelCountdown("rewind");
     } else if (this.playing) {
@@ -249,6 +253,7 @@ export class ScrollEngine {
     const metric = this.blocks[blockIndex];
     if (!metric) return;
 
+    this.pinnedBlockIndex = null;
     const wasPlaying = this.playing;
     if (this.countingDown) {
       this.cancelCountdown("user");
@@ -266,6 +271,31 @@ export class ScrollEngine {
       Math.min(this.maxScrollTop, metric.top - this.guideOffsetPx)
     );
     this.smoothJumpTo(targetTop, wasPlaying);
+  }
+
+  /**
+   * Select a specific stage block as the active target (e.g., user clicked a line on stage).
+   * Pauses playback if active, highlights the clicked block immediately, and smoothly brings it to the eye-line.
+   */
+  public selectBlock(blockIndex: number): void {
+    const metric = this.blocks[blockIndex];
+    if (!metric) return;
+
+    if (this.countingDown) {
+      this.cancelCountdown("user");
+    } else if (this.playing) {
+      this.pause("user");
+    }
+
+    this.pinnedBlockIndex = blockIndex;
+    this.applyActiveBlockIndex(blockIndex, true);
+    this.emitMetrics();
+
+    const targetTop = Math.max(
+      0,
+      Math.min(this.maxScrollTop, metric.top - this.guideOffsetPx)
+    );
+    this.smoothJumpTo(targetTop, false);
   }
 
   public destroy(): void {
@@ -458,33 +488,7 @@ export class ScrollEngine {
     this.isProgrammaticJump = false;
   }
 
-  private syncActiveBlockClass(forceReset: boolean): void {
-    if (this.blocks.length === 0) {
-      this.activeBlockIndex = -1;
-      return;
-    }
-
-    const targetY = this.reader.scrollTop + this.guideOffsetPx;
-
-    // Binary search for block closest to guide line
-    let low = 0;
-    let high = this.blocks.length - 1;
-    while (low < high) {
-      const mid = Math.floor((low + high) / 2);
-      if (this.blocks[mid].center < targetY) {
-        low = mid + 1;
-      } else {
-        high = mid;
-      }
-    }
-
-    let best = low;
-    if (low > 0) {
-      const prevDist = Math.abs(targetY - this.blocks[low - 1].center);
-      const currDist = Math.abs(this.blocks[low].center - targetY);
-      if (prevDist < currDist) best = low - 1;
-    }
-
+  private applyActiveBlockIndex(best: number, forceReset: boolean): void {
     if (forceReset) {
       for (let i = 0; i < this.blocks.length; i += 1) {
         const el = this.blocks[i].element;
@@ -519,6 +523,45 @@ export class ScrollEngine {
     this.activeBlockIndex = best;
   }
 
+  private syncActiveBlockClass(forceReset: boolean): void {
+    if (this.blocks.length === 0) {
+      this.activeBlockIndex = -1;
+      return;
+    }
+
+    if (
+      this.pinnedBlockIndex !== null &&
+      this.pinnedBlockIndex >= 0 &&
+      this.pinnedBlockIndex < this.blocks.length
+    ) {
+      this.applyActiveBlockIndex(this.pinnedBlockIndex, forceReset);
+      return;
+    }
+
+    const targetY = this.reader.scrollTop + this.guideOffsetPx;
+
+    // Binary search for block closest to guide line
+    let low = 0;
+    let high = this.blocks.length - 1;
+    while (low < high) {
+      const mid = Math.floor((low + high) / 2);
+      if (this.blocks[mid].center < targetY) {
+        low = mid + 1;
+      } else {
+        high = mid;
+      }
+    }
+
+    let best = low;
+    if (low > 0) {
+      const prevDist = Math.abs(targetY - this.blocks[low - 1].center);
+      const currDist = Math.abs(this.blocks[low].center - targetY);
+      if (prevDist < currDist) best = low - 1;
+    }
+
+    this.applyActiveBlockIndex(best, forceReset);
+  }
+
   private emitMetrics(): void {
     const progress =
       this.maxScrollTop > 0
@@ -538,6 +581,7 @@ export class ScrollEngine {
     this.reader.addEventListener(
       "wheel",
       () => {
+        this.pinnedBlockIndex = null;
         if (this.isProgrammaticJump) {
           this.cancelActiveJump();
         }
@@ -565,6 +609,7 @@ export class ScrollEngine {
         if (this.touchStartY === null || event.touches.length !== 1) return;
         const dy = Math.abs(event.touches[0].clientY - this.touchStartY);
         if (dy > TOUCH_MOVE_PAUSE_THRESHOLD_PX) {
+          this.pinnedBlockIndex = null;
           if (this.isProgrammaticJump) {
             this.cancelActiveJump();
           }

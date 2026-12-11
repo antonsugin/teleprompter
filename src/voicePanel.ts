@@ -203,6 +203,7 @@ export class VoicePanel {
   private uploadedPreviewUrl: string | null = null;
 
   private busy = false;
+  private activeLineNumber: number | null = 1;
   private pendingOriginal = "";
   private pendingCleaned = "";
   private pendingProvider: CleanProvider | null = null;
@@ -229,6 +230,7 @@ export class VoicePanel {
   private readonly transcriptInput = requireEl<HTMLTextAreaElement>("voiceTranscriptInput");
   private readonly cleanBtn = requireEl<HTMLButtonElement>("voiceCleanBtn");
   private readonly copyBtn = requireEl<HTMLButtonElement>("voiceCopyBtn");
+  private readonly clearBtn = requireEl<HTMLButtonElement>("voiceClearBtn");
   private readonly sendInsertBtn = requireEl<HTMLButtonElement>("voiceSendInsertBtn");
   private readonly sendReplaceBtn = requireEl<HTMLButtonElement>("voiceSendReplaceBtn");
   private readonly sendAppendBtn = requireEl<HTMLButtonElement>("voiceSendAppendBtn");
@@ -276,6 +278,11 @@ export class VoicePanel {
     this.diffModal.hidden = true;
   }
 
+  public setActiveLine(lineNumber: number | null): void {
+    this.activeLineNumber = lineNumber;
+    this.updateInsertButtonLabel();
+  }
+
   public updateLanguage(): void {
     const dict = this.t();
     this.pinInput.placeholder = dict.voicePinPlaceholder;
@@ -286,6 +293,8 @@ export class VoicePanel {
     this.transcriptInput.setAttribute("aria-label", dict.voiceTranscriptAria);
     this.copyBtn.title = dict.voiceCopyTitle;
     this.copyBtn.setAttribute("aria-label", dict.voiceCopyTitle);
+    this.clearBtn.title = dict.voiceClearTitle;
+    this.clearBtn.setAttribute("aria-label", dict.voiceClearTitle);
     this.diffCloseBtn.setAttribute("aria-label", dict.shortcutsClose);
     this.pinToggleBtn.setAttribute(
       "aria-label",
@@ -295,7 +304,16 @@ export class VoicePanel {
       this.pinInput.type === "password" ? dict.voicePinShow : dict.voicePinHide;
 
     this.updateRecordButtonLabel();
+    this.updateInsertButtonLabel();
     this.updateProviderBadge();
+  }
+
+  private updateInsertButtonLabel(): void {
+    const dict = this.t();
+    this.sendInsertBtn.textContent =
+      this.activeLineNumber !== null
+        ? dict.voiceInsertAfterLine(this.activeLineNumber)
+        : dict.voiceInsertEmpty;
   }
 
   private t(): Dictionary {
@@ -347,11 +365,14 @@ export class VoicePanel {
   private updateActionStates(): void {
     const isRecording = this.recorder.isRecording();
     const hasTranscript = this.transcriptInput.value.trim().length > 0;
+    const hasAnythingToClear =
+      hasTranscript || this.hasAudioReady() || !this.errorBanner.hidden;
 
     this.recordBtn.disabled = this.busy || (!isRecording && !isRecordingSupported());
     this.transcribeBtn.disabled = this.busy || isRecording || !this.hasAudioReady();
     this.cleanBtn.disabled = this.busy || isRecording || !hasTranscript;
     this.copyBtn.disabled = this.busy || !hasTranscript;
+    this.clearBtn.disabled = this.busy || isRecording || !hasAnythingToClear;
     this.sendInsertBtn.disabled = this.busy || !hasTranscript;
     this.sendReplaceBtn.disabled = this.busy || !hasTranscript;
     this.sendAppendBtn.disabled = this.busy || !hasTranscript;
@@ -433,12 +454,34 @@ export class VoicePanel {
   private showInlineError(message: string): void {
     this.errorBanner.textContent = message;
     this.errorBanner.hidden = false;
+    this.updateActionStates();
   }
 
   private clearErrorState(): void {
     this.errorBanner.textContent = "";
     this.errorBanner.hidden = true;
     this.pinInput.classList.remove("input-error");
+  }
+
+  private handleClearVoice(): void {
+    if (this.busy || this.recorder.isRecording()) return;
+
+    this.transcriptInput.value = "";
+    this.recorder.clear();
+    this.recordedChunks = [];
+    this.clearUploadedFile();
+
+    this.audioPreview.pause();
+    this.audioPreview.removeAttribute("src");
+    this.audioPreview.load();
+    this.audioPreview.hidden = true;
+
+    this.audioFileInput.value = "";
+    this.selectedFileInfo.textContent = "";
+    this.selectedFileInfo.hidden = true;
+
+    this.clearErrorState();
+    this.updateActionStates();
   }
 
   private clearUploadedFile(): void {
@@ -848,6 +891,10 @@ export class VoicePanel {
 
     this.copyBtn.addEventListener("click", () => {
       void this.handleCopyTranscript();
+    });
+
+    this.clearBtn.addEventListener("click", () => {
+      this.handleClearVoice();
     });
 
     this.sendInsertBtn.addEventListener("click", () => {

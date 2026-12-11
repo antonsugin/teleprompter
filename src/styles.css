@@ -686,7 +686,17 @@ input[type="range"] {
   display: block;
   margin: 0 0 0.62em;
   color: color-mix(in srgb, var(--text) 68%, transparent);
-  transition: color 150ms ease, opacity 150ms ease, filter 150ms ease;
+  transition: color 150ms ease, opacity 150ms ease, filter 150ms ease,
+    background-color 140ms ease;
+}
+
+.app:not(.presentation) .script-block {
+  cursor: pointer;
+  border-radius: 8px;
+}
+
+.app:not(.presentation) .script-block:hover {
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
 }
 
 .script-block.active {
@@ -1169,6 +1179,36 @@ kbd {
   border-radius: 8px;
   background: color-mix(in srgb, var(--accent) 12%, var(--panel));
   border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--line));
+}
+
+.voice-transcript-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: -4px;
+}
+
+.voice-transcript-label {
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+
+.voice-mini-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.mini-btn {
+  min-height: 28px;
+  padding: 0 9px;
+  font-size: 12px;
+  font-weight: 600;
+  border-radius: 6px;
 }
 
 .voice-transcript {

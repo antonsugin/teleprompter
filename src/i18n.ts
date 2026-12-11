@@ -31,13 +31,17 @@ export interface Dictionary {
   voiceAudioDropHint: string;
   voiceTranscribeBtn: string;
   voiceCleanBtn: string;
+  voiceTranscriptLabel: string;
   voiceTranscriptPlaceholder: string;
   voiceTranscriptAria: string;
   voiceSendReplaceBtn: string;
   voiceSendAppendBtn: string;
-  voiceSendInsertBtn: string;
+  voiceInsertAfterLine: (lineNumber: number) => string;
+  voiceInsertEmpty: string;
   voiceCopyBtn: string;
   voiceCopyTitle: string;
+  voiceClearBtn: string;
+  voiceClearTitle: string;
   // Replace confirmation modal
   confirmReplaceHeading: string;
   confirmReplaceBody: string;
@@ -159,7 +163,7 @@ export interface Dictionary {
   toastSentToStage: string;
   toastReplacedScript: string;
   toastAppendedScript: string;
-  toastInsertedAtCursor: string;
+  toastInsertedAfterLine: (lineNumber: number) => string;
   toastScriptUndone: string;
   toastCopiedTranscript: string;
   toastCopyFailed: string;
@@ -249,13 +253,17 @@ export const DICTIONARIES: Record<Lang, Dictionary> = {
     voiceAudioDropHint: ".m4a, .mp3, .wav, .webm, .ogg, .oga, .mp4, .flac (max 4.2 MB)",
     voiceTranscribeBtn: "Transcribe",
     voiceCleanBtn: "Clean Up",
+    voiceTranscriptLabel: "Transcript",
     voiceTranscriptPlaceholder: "Raw transcript appears here. You can also paste rough notes to clean up...",
     voiceTranscriptAria: "Voice transcript",
     voiceSendReplaceBtn: "Replace script",
     voiceSendAppendBtn: "Append",
-    voiceSendInsertBtn: "Insert at cursor",
+    voiceInsertAfterLine: (lineNumber) => `Insert after line ${lineNumber}`,
+    voiceInsertEmpty: "Insert into script",
     voiceCopyBtn: "Copy",
     voiceCopyTitle: "Copy transcript to clipboard",
+    voiceClearBtn: "Clear",
+    voiceClearTitle: "Clear audio and transcript",
     confirmReplaceHeading: "Replace current script?",
     confirmReplaceBody:
       "This will replace your current script in the editor. You can still undo right afterward with one click.",
@@ -369,7 +377,7 @@ export const DICTIONARIES: Record<Lang, Dictionary> = {
     toastSentToStage: "Sent to teleprompter",
     toastReplacedScript: "Script replaced",
     toastAppendedScript: "Appended to script",
-    toastInsertedAtCursor: "Inserted at cursor",
+    toastInsertedAfterLine: (lineNumber) => `Inserted after line ${lineNumber}`,
     toastScriptUndone: "Reverted last script change",
     toastCopiedTranscript: "Transcript copied",
     toastCopyFailed: "Could not copy to clipboard.",
@@ -406,13 +414,17 @@ export const DICTIONARIES: Record<Lang, Dictionary> = {
     voiceAudioDropHint: ".m4a, .mp3, .wav, .webm, .ogg, .oga, .mp4, .flac (до 4.2 МБ)",
     voiceTranscribeBtn: "Расшифровать",
     voiceCleanBtn: "Очистить текст",
+    voiceTranscriptLabel: "Расшифровка",
     voiceTranscriptPlaceholder: "Расшифровка появится здесь. Также можно вставить черновой текст для очистки...",
     voiceTranscriptAria: "Расшифровка голоса",
     voiceSendReplaceBtn: "Заменить сценарий",
     voiceSendAppendBtn: "Добавить",
-    voiceSendInsertBtn: "Вставить в курсор",
+    voiceInsertAfterLine: (lineNumber) => `Вставить после стр. ${lineNumber}`,
+    voiceInsertEmpty: "Вставить в сценарий",
     voiceCopyBtn: "Копировать",
     voiceCopyTitle: "Скопировать текст в буфер обмена",
+    voiceClearBtn: "Очистить",
+    voiceClearTitle: "Очистить аудио и расшифровку",
     confirmReplaceHeading: "Заменить текущий сценарий?",
     confirmReplaceBody:
       "Текущий текст сценария будет заменён. После замены его всё равно можно вернуть в один клик через «Отменить».",
@@ -526,7 +538,7 @@ export const DICTIONARIES: Record<Lang, Dictionary> = {
     toastSentToStage: "Отправлено в телесуфлёр",
     toastReplacedScript: "Сценарий заменён",
     toastAppendedScript: "Добавлено в конец сценария",
-    toastInsertedAtCursor: "Вставлено в позицию курсора",
+    toastInsertedAfterLine: (lineNumber) => `Вставлено после стр. ${lineNumber}`,
     toastScriptUndone: "Предыдущий сценарий восстановлен",
     toastCopiedTranscript: "Текст скопирован",
     toastCopyFailed: "Не удалось скопировать в буфер обмена.",

@@ -222,6 +222,36 @@
 
             <div class="voice-busy" id="voiceBusyStatus" hidden></div>
 
+            <div class="voice-transcript-bar">
+              <span
+                class="voice-transcript-label"
+                data-i18n="voiceTranscriptLabel"
+                >Transcript</span
+              >
+              <div class="voice-mini-actions">
+                <button
+                  type="button"
+                  class="mini-btn"
+                  id="voiceCopyBtn"
+                  data-i18n="voiceCopyBtn"
+                  title="Copy transcript to clipboard"
+                  disabled
+                >
+                  Copy
+                </button>
+                <button
+                  type="button"
+                  class="mini-btn ghost"
+                  id="voiceClearBtn"
+                  data-i18n="voiceClearBtn"
+                  title="Clear audio and transcript"
+                  disabled
+                >
+                  Clear
+                </button>
+              </div>
+            </div>
+
             <textarea
               id="voiceTranscriptInput"
               class="voice-transcript"
@@ -240,26 +270,15 @@
               >
                 Clean Up
               </button>
-              <button
-                type="button"
-                class="compact-btn"
-                id="voiceCopyBtn"
-                data-i18n="voiceCopyBtn"
-                title="Copy transcript to clipboard"
-                disabled
-              >
-                Copy
-              </button>
             </div>
 
             <div class="voice-send-grid">
               <button
                 type="button"
                 id="voiceSendInsertBtn"
-                data-i18n="voiceSendInsertBtn"
                 disabled
               >
-                Insert at cursor
+                Insert after line 1
               </button>
               <button
                 type="button"

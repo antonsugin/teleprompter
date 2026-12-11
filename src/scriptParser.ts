@@ -12,6 +12,7 @@ export interface HeadingBlock {
   text: string;
   spoken: false;
   spokenWordCount: 0;
+  sourceLineIndex: number;
 }
 
 export interface SpokenBlock {
@@ -19,6 +20,7 @@ export interface SpokenBlock {
   tokens: InlineToken[];
   spoken: true;
   spokenWordCount: number;
+  sourceLineIndex: number;
 }
 
 export type ScriptBlock = HeadingBlock | SpokenBlock;
@@ -207,8 +209,8 @@ export function parseScript(rawText: string, startLabel: string): ParsedScript {
   const sections: ScriptSection[] = [];
   let spokenWordCount = 0;
 
-  for (const rawLine of rawLines) {
-    const trimmed = rawLine.trim();
+  for (let rawLineIndex = 0; rawLineIndex < rawLines.length; rawLineIndex += 1) {
+    const trimmed = rawLines[rawLineIndex].trim();
     if (!trimmed) continue;
 
     // Explicit Markdown headings (#, ##, ###)
@@ -223,6 +225,7 @@ export function parseScript(rawText: string, startLabel: string): ParsedScript {
         text: headingText,
         spoken: false,
         spokenWordCount: 0,
+        sourceLineIndex: rawLineIndex,
       });
       sections.push({
         title: headingText,
@@ -242,6 +245,7 @@ export function parseScript(rawText: string, startLabel: string): ParsedScript {
         tokens,
         spoken: true,
         spokenWordCount: words,
+        sourceLineIndex: rawLineIndex,
       });
       continue;
     }
@@ -254,6 +258,7 @@ export function parseScript(rawText: string, startLabel: string): ParsedScript {
       tokens,
       spoken: true,
       spokenWordCount: words,
+      sourceLineIndex: rawLineIndex,
     });
   }
 

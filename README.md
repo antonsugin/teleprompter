@@ -78,7 +78,7 @@ Turn rough spoken ideas into a camera-ready script without leaving the app:
    - **Telegram voice messages (`.oga` / `.ogg`):** Drag `.oga` files straight from Telegram Desktop or iOS Files; the server automatically normalizes `.oga` to `.ogg` (`audio/ogg`) before forwarding to Groq Whisper.
    - **Long live recordings:** Recordings automatically chunk before `3.5 MB` / `9 min` and transcribe sequentially so you never hit Vercel's `4.5 MB` body limit.
 5. Click **Transcribe** → review or edit the raw transcript → click **Clean Up** to open the side-by-side **Diff Review** (`Accept`, `Regenerate`, or `Keep Original`).
-6. Send the result to the stage with **Insert at cursor**, **Append**, or **Replace script** (protected by a confirmation modal and 20-step Undo history + 10-second Undo toast), or click **Copy**.
+6. Send the result to the stage with **Insert after line #N** (click any paragraph on the main stage to choose the exact target line), **Append**, or **Replace script** (protected by a confirmation modal and 20-step Undo history + 10-second Undo toast), or use the compact **Copy** / **Clear** buttons above the transcript box.
 
 ### Security Model
 
