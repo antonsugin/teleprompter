@@ -127,8 +127,12 @@ export interface Dictionary {
   toastManualPause: string;
   toastStorageFallback: string;
   toastInvalidPin: string;
+  voiceInvalidPinInline: string;
   toastAudioTooLarge: string;
+  toastAudioUnsupported: string;
   toastRateLimited: string;
+  toastTimeoutError: string;
+  toastServiceUnconfigured: string;
   toastMicUnsupported: string;
   toastMicDenied: string;
   toastMicFailed: string;
@@ -222,7 +226,7 @@ export const DICTIONARIES: Record<Lang, Dictionary> = {
     voiceChunkCount: (count) => `${count} ${count === 1 ? "part" : "parts"}`,
     voiceRecordingReady: "Recording ready",
     voiceAudioDropTitle: "Upload audio",
-    voiceAudioDropHint: ".m4a, .mp3, .wav, .webm, .ogg, .mp4 (max 4.2 MB)",
+    voiceAudioDropHint: ".m4a, .mp3, .wav, .webm, .ogg, .oga, .mp4, .flac (max 4.2 MB)",
     voiceTranscribeBtn: "Transcribe",
     voiceCleanBtn: "Clean Up",
     voiceTranscriptPlaceholder: "Raw transcript appears here. You can also paste rough notes to clean up...",
@@ -312,8 +316,13 @@ export const DICTIONARIES: Record<Lang, Dictionary> = {
     toastManualPause: "Paused on manual scroll",
     toastStorageFallback: "IndexedDB unavailable; scripts kept for this session.",
     toastInvalidPin: "Invalid or missing PIN. Check your Access PIN.",
+    voiceInvalidPinInline: "Invalid or missing PIN",
     toastAudioTooLarge: "Audio file exceeds the 4.2 MB upload limit.",
+    toastAudioUnsupported:
+      "Unsupported audio format. Use .m4a, .mp3, .wav, .webm, .ogg, .oga, .mp4, or .flac.",
     toastRateLimited: "Rate limit reached. Wait a moment and try again.",
+    toastTimeoutError: "Request timed out. Try a shorter audio clip or transcript.",
+    toastServiceUnconfigured: "Server API or PIN is not configured yet.",
     toastMicUnsupported: "Microphone recording is not supported in this browser.",
     toastMicDenied: "Microphone permission was denied.",
     toastMicFailed: "Recording failed. Please try again.",
@@ -354,7 +363,7 @@ export const DICTIONARIES: Record<Lang, Dictionary> = {
     voiceChunkCount: (count) => `${count} ${ruChunkPlural(count)}`,
     voiceRecordingReady: "Запись готова",
     voiceAudioDropTitle: "Загрузить аудио",
-    voiceAudioDropHint: ".m4a, .mp3, .wav, .webm, .ogg, .mp4 (до 4.2 МБ)",
+    voiceAudioDropHint: ".m4a, .mp3, .wav, .webm, .ogg, .oga, .mp4, .flac (до 4.2 МБ)",
     voiceTranscribeBtn: "Расшифровать",
     voiceCleanBtn: "Очистить текст",
     voiceTranscriptPlaceholder: "Расшифровка появится здесь. Также можно вставить черновой текст для очистки...",
@@ -444,8 +453,13 @@ export const DICTIONARIES: Record<Lang, Dictionary> = {
     toastManualPause: "Пауза при ручной прокрутке",
     toastStorageFallback: "IndexedDB недоступна; сценарии сохраняются до закрытия вкладки.",
     toastInvalidPin: "Неверный или пустой PIN. Проверьте PIN-код доступа.",
+    voiceInvalidPinInline: "Неверный или пустой PIN",
     toastAudioTooLarge: "Аудиофайл превышает лимит 4.2 МБ.",
+    toastAudioUnsupported:
+      "Неподдерживаемый формат аудио. Используйте .m4a, .mp3, .wav, .webm, .ogg, .oga, .mp4 или .flac.",
     toastRateLimited: "Превышен лимит запросов. Подождите немного и попробуйте снова.",
+    toastTimeoutError: "Истекло время ожидания. Попробуйте более короткую запись.",
+    toastServiceUnconfigured: "На сервере не настроен PIN или API-ключ.",
     toastMicUnsupported: "Запись с микрофона не поддерживается в этом браузере.",
     toastMicDenied: "Доступ к микрофону запрещён.",
     toastMicFailed: "Не удалось записать аудио. Попробуйте снова.",

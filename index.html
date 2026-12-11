@@ -98,6 +98,13 @@
             </div>
 
             <div
+              class="voice-error"
+              id="voiceErrorBanner"
+              role="alert"
+              hidden
+            ></div>
+
+            <div
               class="segmented segmented-3"
               id="voiceModeGroup"
               role="group"
@@ -173,12 +180,13 @@
             <label class="dropzone" id="voiceAudioDropzone">
               <strong data-i18n="voiceAudioDropTitle">Upload audio</strong>
               <span data-i18n="voiceAudioDropHint"
-                >.m4a, .mp3, .wav, .webm, .ogg, .mp4 (max 4.2 MB)</span
+                >.m4a, .mp3, .wav, .webm, .ogg, .oga, .mp4, .flac (max 4.2
+                MB)</span
               >
               <input
                 id="voiceAudioFileInput"
                 type="file"
-                accept=".m4a,.mp3,.wav,.webm,.ogg,.mp4,audio/*,video/mp4,video/webm"
+                accept=".m4a,.mp3,.wav,.webm,.ogg,.oga,.mp4,.flac,audio/*,video/mp4,video/webm"
               />
             </label>
 

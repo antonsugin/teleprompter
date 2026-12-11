@@ -26,6 +26,56 @@ const TERMS_STORAGE_KEY = "teleprompter:voice:terms:v1";
 const MAX_UPLOAD_BYTES = 4_200_000;
 const MAX_LCS_TOKENS = 1800;
 
+const ALLOWED_CLIENT_MIME_TYPES = new Set([
+  "audio/mp4",
+  "audio/m4a",
+  "audio/x-m4a",
+  "audio/mpeg",
+  "audio/mp3",
+  "audio/wav",
+  "audio/x-wav",
+  "audio/wave",
+  "audio/webm",
+  "audio/ogg",
+  "audio/oga",
+  "application/ogg",
+  "audio/flac",
+  "audio/x-flac",
+  "video/mp4",
+  "video/webm",
+]);
+
+const ALLOWED_AUDIO_EXT_REGEX = /\.(m4a|mp3|wav|webm|ogg|oga|mp4|mpeg|mpga|flac)$/i;
+
+function isSupportedClientAudioFile(file: File): boolean {
+  const mime = (file.type || "").split(";")[0]?.trim().toLowerCase() ?? "";
+  if (mime && ALLOWED_CLIENT_MIME_TYPES.has(mime)) {
+    return true;
+  }
+  // Fallback to extension check when browser reports empty MIME or application/octet-stream (e.g. macOS Telegram .oga)
+  if ((!mime || mime === "application/octet-stream") && ALLOWED_AUDIO_EXT_REGEX.test(file.name)) {
+    return true;
+  }
+  return false;
+}
+
+interface ApiCallError {
+  status: number;
+  code: string;
+  serverMessage: string;
+}
+
+class VoiceApiError extends Error {
+  public readonly status: number;
+  public readonly code: string;
+
+  constructor(info: ApiCallError) {
+    super(info.serverMessage || info.code || `HTTP ${info.status}`);
+    this.status = info.status;
+    this.code = info.code;
+  }
+}
+
 function requireEl<T extends HTMLElement>(id: string): T {
   const el = document.getElementById(id);
   if (!el) {
@@ -160,6 +210,7 @@ export class VoicePanel {
   // DOM references
   private readonly pinInput = requireEl<HTMLInputElement>("voicePinInput");
   private readonly pinToggleBtn = requireEl<HTMLButtonElement>("voicePinToggleBtn");
+  private readonly errorBanner = requireEl<HTMLElement>("voiceErrorBanner");
   private readonly modeButtons: NodeListOf<HTMLButtonElement>;
   private readonly customTermsInput = requireEl<HTMLInputElement>("voiceCustomTermsInput");
 
@@ -313,6 +364,7 @@ export class VoicePanel {
   private handleRecorderStatus(status: RecorderStatus): void {
     this.updateRecordButtonLabel();
     this.recordMeta.hidden = !status.recording;
+    this.recordMeta.classList.toggle("is-recording", status.recording);
     this.recordTimer.textContent = formatDuration(status.elapsedMs);
     this.recordSize.textContent = formatBytes(status.totalBytes);
 
@@ -360,15 +412,27 @@ export class VoicePanel {
     code: "UNSUPPORTED" | "PERMISSION_DENIED" | "FAILED"
   ): void {
     const dict = this.t();
+    let msg = dict.toastMicFailed;
     if (code === "UNSUPPORTED") {
-      this.callbacks.onNotify(dict.toastMicUnsupported, "error");
+      msg = dict.toastMicUnsupported;
     } else if (code === "PERMISSION_DENIED") {
-      this.callbacks.onNotify(dict.toastMicDenied, "error");
-    } else {
-      this.callbacks.onNotify(dict.toastMicFailed, "error");
+      msg = dict.toastMicDenied;
     }
+    this.showInlineError(msg);
+    this.callbacks.onNotify(msg, "error");
     this.updateRecordButtonLabel();
     this.updateActionStates();
+  }
+
+  private showInlineError(message: string): void {
+    this.errorBanner.textContent = message;
+    this.errorBanner.hidden = false;
+  }
+
+  private clearErrorState(): void {
+    this.errorBanner.textContent = "";
+    this.errorBanner.hidden = true;
+    this.pinInput.classList.remove("input-error");
   }
 
   private clearUploadedFile(): void {
@@ -382,12 +446,23 @@ export class VoicePanel {
   private handleAudioFileSelected(file: File | undefined): void {
     if (!file) return;
 
+    this.clearErrorState();
+
     if (this.recorder.isRecording()) {
       this.recorder.stop();
     }
 
+    if (!isSupportedClientAudioFile(file)) {
+      const msg = this.t().toastAudioUnsupported;
+      this.showInlineError(msg);
+      this.callbacks.onNotify(msg, "error");
+      return;
+    }
+
     if (file.size > MAX_UPLOAD_BYTES) {
-      this.callbacks.onNotify(this.t().toastAudioTooLarge, "error");
+      const msg = this.t().toastAudioTooLarge;
+      this.showInlineError(msg);
+      this.callbacks.onNotify(msg, "error");
       return;
     }
 
@@ -396,7 +471,11 @@ export class VoicePanel {
     this.clearUploadedFile();
 
     this.uploadedFile = file;
-    this.uploadedPreviewUrl = URL.createObjectURL(file);
+    // Telegram .oga files often arrive with empty or octet-stream MIME; tag preview blob as audio/ogg
+    const previewBlob = /\.oga$/i.test(file.name)
+      ? new Blob([file], { type: "audio/ogg" })
+      : file;
+    this.uploadedPreviewUrl = URL.createObjectURL(previewBlob);
     this.audioPreview.src = this.uploadedPreviewUrl;
     this.audioPreview.hidden = false;
 
@@ -406,12 +485,58 @@ export class VoicePanel {
   }
 
   private promptInvalidPin(): void {
-    this.callbacks.onNotify(this.t().toastInvalidPin, "error");
+    const dict = this.t();
+    this.showInlineError(dict.voiceInvalidPinInline);
+    this.callbacks.onNotify(dict.toastInvalidPin, "error");
     this.pinInput.classList.add("input-error");
     this.pinInput.focus();
-    window.setTimeout(() => {
-      this.pinInput.classList.remove("input-error");
-    }, 2400);
+    this.pinInput.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
+
+  private reportApiError(error: unknown, fallbackMessage: string): void {
+    const dict = this.t();
+
+    if (error instanceof VoiceApiError) {
+      if (error.status === 401 || error.code === "INVALID_PIN") {
+        this.promptInvalidPin();
+        return;
+      }
+      if (error.status === 413 || error.code === "FILE_TOO_LARGE") {
+        this.showInlineError(dict.toastAudioTooLarge);
+        this.callbacks.onNotify(dict.toastAudioTooLarge, "error");
+        return;
+      }
+      if (error.status === 415 || error.code === "UNSUPPORTED_MEDIA_TYPE") {
+        this.showInlineError(dict.toastAudioUnsupported);
+        this.callbacks.onNotify(dict.toastAudioUnsupported, "error");
+        return;
+      }
+      if (error.status === 429 || error.code === "RATE_LIMITED") {
+        this.showInlineError(dict.toastRateLimited);
+        this.callbacks.onNotify(dict.toastRateLimited, "error");
+        return;
+      }
+      if (error.status === 504 || error.code === "TIMEOUT") {
+        this.showInlineError(dict.toastTimeoutError);
+        this.callbacks.onNotify(dict.toastTimeoutError, "error");
+        return;
+      }
+      if (
+        error.code === "PIN_NOT_CONFIGURED" ||
+        error.code === "SERVICE_NOT_CONFIGURED"
+      ) {
+        this.showInlineError(dict.toastServiceUnconfigured);
+        this.callbacks.onNotify(dict.toastServiceUnconfigured, "error");
+        return;
+      }
+      const message = error.message || fallbackMessage;
+      this.showInlineError(message);
+      this.callbacks.onNotify(message, "error");
+      return;
+    }
+
+    this.showInlineError(fallbackMessage);
+    this.callbacks.onNotify(fallbackMessage, "error");
   }
 
   private async transcribeBlob(
@@ -439,17 +564,12 @@ export class VoicePanel {
       code?: string;
     };
 
-    if (response.status === 401) {
-      throw new Error("INVALID_PIN");
-    }
-    if (response.status === 413) {
-      throw new Error("FILE_TOO_LARGE");
-    }
-    if (response.status === 429) {
-      throw new Error("RATE_LIMITED");
-    }
     if (!response.ok) {
-      throw new Error(data.error || "TRANSCRIBE_FAILED");
+      throw new VoiceApiError({
+        status: response.status,
+        code: typeof data.code === "string" ? data.code : "",
+        serverMessage: typeof data.error === "string" ? data.error : "",
+      });
     }
 
     return { text: typeof data.text === "string" ? data.text.trim() : "" };
@@ -459,6 +579,8 @@ export class VoicePanel {
     if (this.busy || !this.hasAudioReady()) return;
 
     const dict = this.t();
+    this.clearErrorState();
+
     if (!this.pin.trim()) {
       this.promptInvalidPin();
       return;
@@ -498,16 +620,7 @@ export class VoicePanel {
         this.callbacks.onNotify(dict.toastTranscribed, "success");
       }
     } catch (error) {
-      const msg = error instanceof Error ? error.message : "";
-      if (msg === "INVALID_PIN") {
-        this.promptInvalidPin();
-      } else if (msg === "FILE_TOO_LARGE") {
-        this.callbacks.onNotify(dict.toastAudioTooLarge, "error");
-      } else if (msg === "RATE_LIMITED") {
-        this.callbacks.onNotify(dict.toastRateLimited, "error");
-      } else {
-        this.callbacks.onNotify(dict.toastTranscribeError, "error");
-      }
+      this.reportApiError(error, dict.toastTranscribeError);
     } finally {
       this.setBusy(false, "");
     }
@@ -518,12 +631,16 @@ export class VoicePanel {
 
     const rawText = (sourceText ?? this.transcriptInput.value).trim();
     const dict = this.t();
+    this.clearErrorState();
+
     if (!rawText) {
+      this.showInlineError(dict.toastEmptyTranscript);
       this.callbacks.onNotify(dict.toastEmptyTranscript, "error");
       return;
     }
 
     if (!this.pin.trim()) {
+      this.closeDiffModal();
       this.promptInvalidPin();
       return;
     }
@@ -540,6 +657,7 @@ export class VoicePanel {
         body: JSON.stringify({
           text: rawText,
           mode: this.mode,
+          customTerms: this.customTerms.trim(),
         }),
       });
 
@@ -547,27 +665,26 @@ export class VoicePanel {
         cleanedText?: string;
         provider?: CleanProvider;
         error?: string;
+        code?: string;
       };
 
-      if (response.status === 401) {
-        this.promptInvalidPin();
-        return;
-      }
-      if (response.status === 429) {
-        this.callbacks.onNotify(dict.toastRateLimited, "error");
-        return;
-      }
       if (!response.ok || typeof data.cleanedText !== "string") {
-        this.callbacks.onNotify(dict.toastCleanError, "error");
-        return;
+        throw new VoiceApiError({
+          status: response.status,
+          code: typeof data.code === "string" ? data.code : "",
+          serverMessage: typeof data.error === "string" ? data.error : "",
+        });
       }
 
       this.pendingOriginal = rawText;
       this.pendingCleaned = data.cleanedText.trim();
       this.pendingProvider = data.provider === "groq" ? "groq" : "gemini";
       this.openDiffReview();
-    } catch {
-      this.callbacks.onNotify(dict.toastCleanError, "error");
+    } catch (error) {
+      if (this.isModalOpen()) {
+        this.closeDiffModal();
+      }
+      this.reportApiError(error, dict.toastCleanError);
     } finally {
       this.setBusy(false, "");
     }
@@ -608,10 +725,10 @@ export class VoicePanel {
   }
 
   private bindEvents(): void {
-    // PIN input
+    // PIN input — clears inline error & red border immediately on edit
     this.pinInput.addEventListener("input", () => {
       this.pin = this.pinInput.value;
-      this.pinInput.classList.remove("input-error");
+      this.clearErrorState();
       try {
         localStorage.setItem(PIN_STORAGE_KEY, this.pin);
       } catch {
@@ -654,6 +771,7 @@ export class VoicePanel {
 
     // Synchronous click handler for iOS Safari user-gesture compatibility!
     this.recordBtn.addEventListener("click", () => {
+      this.clearErrorState();
       if (this.recorder.isRecording()) {
         this.recorder.stop();
       } else {

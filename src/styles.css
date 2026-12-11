@@ -35,6 +35,10 @@
   box-sizing: border-box;
 }
 
+[hidden] {
+  display: none !important;
+}
+
 html,
 body {
   margin: 0;
@@ -1010,8 +1014,9 @@ kbd {
 }
 
 .record-btn {
-  font-weight: 720;
-  border-color: color-mix(in srgb, var(--danger) 55%, var(--line));
+  font-weight: 680;
+  border-color: var(--line);
+  background: var(--panel-soft);
   color: var(--text);
 }
 
@@ -1026,7 +1031,12 @@ kbd {
   gap: 6px;
   padding: 8px 10px;
   border-radius: 8px;
-  border: 1px solid color-mix(in srgb, var(--danger) 45%, var(--line));
+  border: 1px solid var(--line);
+  background: var(--panel-soft);
+}
+
+.record-meta.is-recording {
+  border-color: color-mix(in srgb, var(--danger) 55%, var(--line));
   background: color-mix(in srgb, var(--danger) 10%, var(--panel));
 }
 
@@ -1042,8 +1052,22 @@ kbd {
   width: 9px;
   height: 9px;
   border-radius: 999px;
+  background: var(--muted);
+}
+
+.record-meta.is-recording .record-dot {
   background: var(--danger);
   animation: pulse-rec 1.1s ease-in-out infinite;
+}
+
+.voice-error {
+  font-size: 13px;
+  line-height: 1.4;
+  color: color-mix(in srgb, var(--danger) 90%, var(--text));
+  padding: 9px 11px;
+  border-radius: 8px;
+  border: 1px solid color-mix(in srgb, var(--danger) 65%, var(--line));
+  background: color-mix(in srgb, var(--danger) 12%, var(--panel));
 }
 
 @keyframes pulse-rec {

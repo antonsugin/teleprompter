@@ -17,13 +17,15 @@ const ALLOWED_MIME_TYPES = new Set([
   "audio/wave",
   "audio/webm",
   "audio/ogg",
+  "audio/oga",
+  "application/ogg",
   "audio/flac",
   "audio/x-flac",
   "video/mp4",
   "video/webm",
 ]);
 
-const ALLOWED_EXT_REGEX = /\.(m4a|mp3|wav|webm|ogg|mp4|mpeg|mpga|flac)$/i;
+const ALLOWED_EXT_REGEX = /\.(m4a|mp3|wav|webm|ogg|oga|mp4|mpeg|mpga|flac)$/i;
 
 function normalizeMime(mime: string): string {
   return mime.split(";")[0]?.trim().toLowerCase() ?? "";
@@ -43,6 +45,10 @@ function isSupportedAudio(file: Blob, filename: string): boolean {
 function ensureFilenameWithExtension(file: Blob, rawName: string): string {
   const cleanName = rawName.trim().replace(/[^a-zA-Z0-9._-]+/g, "_");
   if (cleanName && ALLOWED_EXT_REGEX.test(cleanName)) {
+    // Groq Whisper accepts .ogg but rejects .oga (Telegram voice messages)
+    if (/\.oga$/i.test(cleanName)) {
+      return cleanName.replace(/\.oga$/i, ".ogg");
+    }
     return cleanName;
   }
   const mime = normalizeMime(file.type || "");
@@ -54,7 +60,9 @@ function ensureFilenameWithExtension(file: Blob, rawName: string): string {
   if (mime === "audio/wav" || mime === "audio/x-wav" || mime === "audio/wave") {
     return "recording.wav";
   }
-  if (mime === "audio/ogg") return "recording.ogg";
+  if (mime === "audio/ogg" || mime === "audio/oga" || mime === "application/ogg") {
+    return "recording.ogg";
+  }
   if (mime === "audio/flac" || mime === "audio/x-flac") return "recording.flac";
   return "recording.webm";
 }
@@ -164,7 +172,8 @@ export async function POST(request: Request): Promise<Response> {
   if (!isSupportedAudio(audioBlob, rawFilename)) {
     return jsonResponse(
       {
-        error: "Unsupported audio format. Use .m4a, .mp3, .wav, .webm, .ogg, or .mp4.",
+        error:
+          "Unsupported audio format. Use .m4a, .mp3, .wav, .webm, .ogg, .oga, .mp4, or .flac.",
         code: "UNSUPPORTED_MEDIA_TYPE",
       },
       415
@@ -178,7 +187,16 @@ export async function POST(request: Request): Promise<Response> {
 
   const upstreamForm = new FormData();
   const safeFilename = ensureFilenameWithExtension(audioBlob, rawFilename);
-  upstreamForm.append("file", audioBlob, safeFilename);
+  const isOgaInput =
+    /\.oga$/i.test(rawFilename) ||
+    normalizeMime(audioBlob.type || "") === "audio/oga" ||
+    normalizeMime(audioBlob.type || "") === "application/ogg";
+
+  const uploadBlob = isOgaInput
+    ? new Blob([await audioBlob.arrayBuffer()], { type: "audio/ogg" })
+    : audioBlob;
+
+  upstreamForm.append("file", uploadBlob, safeFilename);
   upstreamForm.append("model", whisperModel);
   upstreamForm.append("response_format", "json");
   upstreamForm.append("temperature", "0");

@@ -6,6 +6,7 @@ type VoiceMode = "ru-en" | "en" | "auto";
 interface CleanRequestBody {
   text?: unknown;
   mode?: unknown;
+  customTerms?: unknown;
 }
 
 class ProviderError extends Error {
@@ -33,14 +34,39 @@ Rules:
 6. Format the result into short, camera-friendly paragraphs (1 to 3 sentences per paragraph) in clean plain text or light Markdown.
 7. Return ONLY the cleaned script text. No commentary, no preamble, no labels, no code fences.`;
 
-function buildUserPrompt(text: string, mode: VoiceMode): string {
+function sanitizeCustomTerms(raw: unknown): string[] {
+  if (typeof raw !== "string") return [];
+  const seen = new Set<string>();
+  const terms: string[] = [];
+  for (const part of raw.split(/[,;\n]+/)) {
+    const trimmed = part.trim().replace(/\s+/g, " ");
+    if (!trimmed) continue;
+    const key = trimmed.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    terms.push(trimmed.slice(0, 60));
+    if (terms.length >= 30) break;
+  }
+  return terms;
+}
+
+function buildUserPrompt(
+  text: string,
+  mode: VoiceMode,
+  customTerms: string[]
+): string {
+  const glossaryBlock =
+    customTerms.length > 0
+      ? `\n\nGlossary of exact preferred spellings for domain/product/English terms (only use these to fix phonetic speech-to-text slips where the speaker actually said the term; never invent or insert unused terms):\n${customTerms.join(", ")}`
+      : "";
+
   if (mode === "ru-en") {
-    return `Clean this spoken Russian/English transcript for a teleprompter. Keep every English term in Latin script:\n\n${text}`;
+    return `Clean this spoken Russian/English transcript for a teleprompter. Keep every English term in Latin script.${glossaryBlock}\n\nTranscript:\n${text}`;
   }
   if (mode === "en") {
-    return `Clean this spoken English transcript for a teleprompter:\n\n${text}`;
+    return `Clean this spoken English transcript for a teleprompter.${glossaryBlock}\n\nTranscript:\n${text}`;
   }
-  return `Clean this spoken transcript for a teleprompter, preserving its original language(s) and script:\n\n${text}`;
+  return `Clean this spoken transcript for a teleprompter, preserving its original language(s) and script.${glossaryBlock}\n\nTranscript:\n${text}`;
 }
 
 /**
@@ -64,6 +90,7 @@ function sanitizeModelOutput(raw: string): string {
 async function callGemini(
   text: string,
   mode: VoiceMode,
+  customTerms: string[],
   apiKey: string,
   timeoutMs: number
 ): Promise<string> {
@@ -89,7 +116,7 @@ async function callGemini(
         contents: [
           {
             role: "user",
-            parts: [{ text: buildUserPrompt(text, mode) }],
+            parts: [{ text: buildUserPrompt(text, mode, customTerms) }],
           },
         ],
         generationConfig: {
@@ -139,6 +166,7 @@ async function callGemini(
 async function callGroq(
   text: string,
   mode: VoiceMode,
+  customTerms: string[],
   apiKey: string,
   timeoutMs: number
 ): Promise<string> {
@@ -159,7 +187,7 @@ async function callGroq(
         temperature: 0.2,
         messages: [
           { role: "system", content: SYSTEM_PROMPT },
-          { role: "user", content: buildUserPrompt(text, mode) },
+          { role: "user", content: buildUserPrompt(text, mode, customTerms) },
         ],
       }),
       signal: controller.signal,
@@ -239,6 +267,8 @@ export async function POST(request: Request): Promise<Response> {
       ? body.mode
       : "ru-en";
 
+  const customTerms = sanitizeCustomTerms(body.customTerms);
+
   const geminiKey = process.env.GEMINI_API_KEY?.trim() || "";
   const groqKey = process.env.GROQ_API_KEY?.trim() || "";
 
@@ -272,8 +302,20 @@ export async function POST(request: Request): Promise<Response> {
     try {
       const cleanedText =
         candidate.provider === "gemini"
-          ? await callGemini(rawText, mode, candidate.apiKey, timeoutPerAttempt)
-          : await callGroq(rawText, mode, candidate.apiKey, timeoutPerAttempt);
+          ? await callGemini(
+              rawText,
+              mode,
+              customTerms,
+              candidate.apiKey,
+              timeoutPerAttempt
+            )
+          : await callGroq(
+              rawText,
+              mode,
+              customTerms,
+              candidate.apiKey,
+              timeoutPerAttempt
+            );
 
       return jsonResponse({ cleanedText, provider: candidate.provider }, 200);
     } catch (error) {
