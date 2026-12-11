@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <rect width="512" height="512" fill="#0b0d10" />
+  <rect x="64" y="64" width="384" height="384" rx="72" fill="#151922" stroke="#2b3342" stroke-width="8" />
+  <!-- Safe-zone centered teleprompter lines -->
+  <path d="M112 190l22 13-22 13v-26z" fill="#ffb545" />
+  <path d="M400 190l-22 13 22 13v-26z" fill="#ffb545" />
+  <rect x="150" y="194" width="212" height="18" rx="9" fill="#f6f4ef" />
+  <rect x="150" y="250" width="182" height="16" rx="8" fill="#39c3b6" opacity="0.92" />
+  <rect x="150" y="302" width="212" height="14" rx="7" fill="#a7adba" opacity="0.55" />
+  <rect x="150" y="348" width="144" height="14" rx="7" fill="#a7adba" opacity="0.32" />
+</svg>

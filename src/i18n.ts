@@ -1,0 +1,315 @@
+export type Lang = "en" | "ru";
+
+export interface Dictionary {
+  appTitle: string;
+  brandTitle: string;
+  brandSubtitle: string;
+  offlineBadge: string;
+  // Sections
+  panelScript: string;
+  panelDisplay: string;
+  panelSections: string;
+  panelLibrary: string;
+  // Script panel
+  dropzoneTitle: string;
+  dropzoneHint: string;
+  scriptPlaceholder: string;
+  scriptAria: string;
+  clearBtn: string;
+  clearTitle: string;
+  liveSyncBadge: string;
+  // Display panel
+  speedLabel: string;
+  wpmUnit: string;
+  fontSizeLabel: string;
+  readingWidthLabel: string;
+  eyeLineLabel: string;
+  themeAria: string;
+  themeDark: string;
+  themeLight: string;
+  countdownLabel: string;
+  focusModeLabel: string;
+  presentBtn: string;
+  fullscreenBtn: string;
+  exitFullscreenBtn: string;
+  // Sections panel
+  sectionStart: string;
+  sectionSelectAria: string;
+  noHeadingsHint: string;
+  // Library panel
+  scriptNamePlaceholder: string;
+  scriptNameAria: string;
+  saveScriptBtn: string;
+  exportMdBtn: string;
+  emptyLibrary: string;
+  deleteScriptLabel: (name: string) => string;
+  // Topbar / Controls
+  playBtn: string;
+  pauseBtn: string;
+  cancelCountdownBtn: string;
+  rewindTitle: string;
+  prevSectionTitle: string;
+  nextSectionTitle: string;
+  shortcutsBtnTitle: string;
+  presentTopBtn: string;
+  exitPresentBtn: string;
+  // Footer / Stage
+  readerAria: string;
+  sidebarAria: string;
+  emptyStage: string;
+  lineStatus: (current: number, total: number) => string;
+  noLinesStatus: string;
+  wordsCount: (count: number) => string;
+  etaLabel: (formatted: string) => string;
+  // Presentation HUD
+  hudSpeedDownTitle: string;
+  hudSpeedUpTitle: string;
+  hudTapHint: string;
+  // Shortcuts modal
+  shortcutsHeading: string;
+  shortcutsClose: string;
+  shortcutPlayPause: string;
+  shortcutSpeed: string;
+  shortcutSections: string;
+  shortcutRewind: string;
+  shortcutPresent: string;
+  shortcutFullscreen: string;
+  shortcutExit: string;
+  shortcutPedalHint: string;
+  // Toasts
+  toastSaved: (name: string) => string;
+  toastEmptySave: string;
+  toastDeleted: (name: string) => string;
+  toastRestored: (name: string) => string;
+  toastCleared: string;
+  toastUndo: string;
+  toastImported: (filename: string) => string;
+  toastImportError: string;
+  toastExported: (filename: string) => string;
+  toastEmptyExport: string;
+  toastEndOfScript: string;
+  toastManualPause: string;
+  toastStorageFallback: string;
+  // Defaults
+  defaultScriptName: (dateStr: string) => string;
+  sampleTitle: string;
+  sampleScript: string;
+}
+
+const EN_SAMPLE = `# Camera-Ready Intro
+
+Hi everyone! Today we are recording a **calm, clear video** straight to camera. [smile]
+
+The goal of this teleprompter is to keep your text *large, clean, and right near the lens* so your eye line stays natural.
+
+## Key Delivery Tips
+
+- Keep sentences short and conversational.
+- Pause briefly at markers like [pause] so your edits breathe.
+- Adjust **WPM speed** anytime with the Up and Down arrow keys or a foot pedal.
+
+## Wrap-Up
+
+Summarize the main takeaway, thank your viewers, and end with a confident call to action. [hold eye contact]`;
+
+const RU_SAMPLE = `# Вступление для записи
+
+Привет! Сегодня мы спокойно и понятно запишем **чистый ролик для YouTube** прямо на камеру. [улыбка]
+
+Главная цель телесуфлера — держать текст *крупным, контрастным и рядом с объективом*, чтобы взгляд оставался естественным.
+
+## Советы по подаче
+
+- Говорите короткими и живыми фразами.
+- Делайте спокойную паузу на метках [пауза], чтобы речь звучала уверенно.
+- Меняйте **скорость в WPM** стрелками вверх и вниз или с помощью педали.
+
+## Финал
+
+Подведите короткий итог, добавьте призыв к действию и уверенно завершите дубль. [взгляд в камеру]`;
+
+function ruWordPlural(count: number): string {
+  const mod100 = count % 100;
+  const mod10 = count % 10;
+  if (mod100 > 10 && mod100 < 20) return "слов";
+  if (mod10 === 1) return "слово";
+  if (mod10 >= 2 && mod10 <= 4) return "слова";
+  return "слов";
+}
+
+export const DICTIONARIES: Record<Lang, Dictionary> = {
+  en: {
+    appTitle: "Teleprompter",
+    brandTitle: "Teleprompter",
+    brandSubtitle: "Camera-ready studio",
+    offlineBadge: "Offline",
+    panelScript: "Script",
+    panelDisplay: "Display & Pace",
+    panelSections: "Sections",
+    panelLibrary: "Saved Scripts",
+    dropzoneTitle: "Import file",
+    dropzoneHint: ".md, .txt, .srt, .vtt (UTF-8 / Windows-1251)",
+    scriptPlaceholder: "Paste or write your Markdown script here...",
+    scriptAria: "Script editor",
+    clearBtn: "Clear",
+    clearTitle: "Clear script",
+    liveSyncBadge: "Live sync",
+    speedLabel: "Reading speed",
+    wpmUnit: "WPM",
+    fontSizeLabel: "Text size",
+    readingWidthLabel: "Column width",
+    eyeLineLabel: "Eye-line position",
+    themeAria: "Color theme",
+    themeDark: "Dark",
+    themeLight: "Light",
+    countdownLabel: "3-2-1 Countdown",
+    focusModeLabel: "Focus Mode",
+    presentBtn: "Present",
+    fullscreenBtn: "Fullscreen",
+    exitFullscreenBtn: "Exit Fullscreen",
+    sectionStart: "Start",
+    sectionSelectAria: "Jump to section",
+    noHeadingsHint: "Add # or ## headings in your script for quick jumps.",
+    scriptNamePlaceholder: "Script title",
+    scriptNameAria: "Script title",
+    saveScriptBtn: "Save script",
+    exportMdBtn: "Export .md",
+    emptyLibrary: "No saved scripts yet.",
+    deleteScriptLabel: (name) => `Delete ${name}`,
+    playBtn: "Play",
+    pauseBtn: "Pause",
+    cancelCountdownBtn: "Cancel",
+    rewindTitle: "Rewind to start (R)",
+    prevSectionTitle: "Previous section (←)",
+    nextSectionTitle: "Next section (→)",
+    shortcutsBtnTitle: "Keyboard shortcuts (?)",
+    presentTopBtn: "Present",
+    exitPresentBtn: "Exit",
+    readerAria: "Teleprompter stage",
+    sidebarAria: "Teleprompter controls",
+    emptyStage: "Add or import a script to begin",
+    lineStatus: (current, total) => `Block ${current} of ${total}`,
+    noLinesStatus: "No script",
+    wordsCount: (count) => `${count} ${count === 1 ? "word" : "words"}`,
+    etaLabel: (formatted) => `ETA ${formatted}`,
+    hudSpeedDownTitle: "Slower (-5 WPM)",
+    hudSpeedUpTitle: "Faster (+5 WPM)",
+    hudTapHint: "Tap center to play/pause · Top/bottom edge for speed",
+    shortcutsHeading: "Keyboard & Pedal Shortcuts",
+    shortcutsClose: "Close",
+    shortcutPlayPause: "Play / Pause",
+    shortcutSpeed: "Adjust speed (±5 WPM)",
+    shortcutSections: "Previous / Next section",
+    shortcutRewind: "Rewind to top",
+    shortcutPresent: "Presentation Mode",
+    shortcutFullscreen: "Native Fullscreen",
+    shortcutExit: "Exit Presentation / Close",
+    shortcutPedalHint:
+      "Layout-independent bindings (works on EN & RU keyboards and Bluetooth arrow-key foot pedals).",
+    toastSaved: (name) => `Saved “${name}”`,
+    toastEmptySave: "Cannot save an empty script.",
+    toastDeleted: (name) => `Deleted “${name}”`,
+    toastRestored: (name) => `Restored “${name}”`,
+    toastCleared: "Script cleared",
+    toastUndo: "Undo",
+    toastImported: (filename) => `Imported ${filename}`,
+    toastImportError: "Could not read that file.",
+    toastExported: (filename) => `Exported ${filename}`,
+    toastEmptyExport: "Nothing to export.",
+    toastEndOfScript: "Reached end of script",
+    toastManualPause: "Paused on manual scroll",
+    toastStorageFallback: "IndexedDB unavailable; scripts kept for this session.",
+    defaultScriptName: (dateStr) => `Script ${dateStr}`,
+    sampleTitle: "Sample YouTube Script",
+    sampleScript: EN_SAMPLE,
+  },
+  ru: {
+    appTitle: "Телесуфлёр",
+    brandTitle: "Телесуфлёр",
+    brandSubtitle: "Запись в камеру",
+    offlineBadge: "Офлайн",
+    panelScript: "Сценарий",
+    panelDisplay: "Вид и темп",
+    panelSections: "Разделы",
+    panelLibrary: "Библиотека",
+    dropzoneTitle: "Загрузить файл",
+    dropzoneHint: ".md, .txt, .srt, .vtt (UTF-8 / Windows-1251)",
+    scriptPlaceholder: "Вставьте или напишите сценарий в Markdown...",
+    scriptAria: "Редактор сценария",
+    clearBtn: "Очистить",
+    clearTitle: "Очистить сценарий",
+    liveSyncBadge: "Автообновление",
+    speedLabel: "Скорость речи",
+    wpmUnit: "сл/мин",
+    fontSizeLabel: "Размер текста",
+    readingWidthLabel: "Ширина колонки",
+    eyeLineLabel: "Линия взгляда",
+    themeAria: "Тема оформления",
+    themeDark: "Тёмная",
+    themeLight: "Светлая",
+    countdownLabel: "Отсчёт 3-2-1",
+    focusModeLabel: "Режим фокуса",
+    presentBtn: "Презентация",
+    fullscreenBtn: "Полный экран",
+    exitFullscreenBtn: "Выйти из экрана",
+    sectionStart: "Начало",
+    sectionSelectAria: "Перейти к разделу",
+    noHeadingsHint: "Добавьте заголовки # или ## для быстрого перехода.",
+    scriptNamePlaceholder: "Название сценария",
+    scriptNameAria: "Название сценария",
+    saveScriptBtn: "Сохранить",
+    exportMdBtn: "Экспорт .md",
+    emptyLibrary: "Сохранённых сценариев пока нет.",
+    deleteScriptLabel: (name) => `Удалить ${name}`,
+    playBtn: "Старт",
+    pauseBtn: "Пауза",
+    cancelCountdownBtn: "Отмена",
+    rewindTitle: "В начало (R)",
+    prevSectionTitle: "Предыдущий раздел (←)",
+    nextSectionTitle: "Следующий раздел (→)",
+    shortcutsBtnTitle: "Горячие клавиши (?)",
+    presentTopBtn: "Презентация",
+    exitPresentBtn: "Выход",
+    readerAria: "Поле чтения телесуфлёра",
+    sidebarAria: "Панель управления телесуфлёром",
+    emptyStage: "Введите или загрузите сценарий",
+    lineStatus: (current, total) => `Блок ${current} из ${total}`,
+    noLinesStatus: "Нет текста",
+    wordsCount: (count) => `${count} ${ruWordPlural(count)}`,
+    etaLabel: (formatted) => `Время ${formatted}`,
+    hudSpeedDownTitle: "Медленнее (-5 WPM)",
+    hudSpeedUpTitle: "Быстрее (+5 WPM)",
+    hudTapHint: "Тап по центру — старт/пауза · Верх/низ — скорость",
+    shortcutsHeading: "Клавиши и педаль",
+    shortcutsClose: "Закрыть",
+    shortcutPlayPause: "Старт / Пауза",
+    shortcutSpeed: "Скорость (±5 WPM)",
+    shortcutSections: "Предыдущий / Следующий раздел",
+    shortcutRewind: "В начало сценария",
+    shortcutPresent: "Режим презентации",
+    shortcutFullscreen: "Полный экран",
+    shortcutExit: "Выход / Закрыть",
+    shortcutPedalHint:
+      "Привязка по физическим клавишам: работает на русской и английской раскладках и с Bluetooth-педалями.",
+    toastSaved: (name) => `Сохранено: «${name}»`,
+    toastEmptySave: "Нельзя сохранить пустой сценарий.",
+    toastDeleted: (name) => `Удалено: «${name}»`,
+    toastRestored: (name) => `Восстановлено: «${name}»`,
+    toastCleared: "Сценарий очищен",
+    toastUndo: "Отменить",
+    toastImported: (filename) => `Загружен файл ${filename}`,
+    toastImportError: "Не удалось прочитать файл.",
+    toastExported: (filename) => `Экспортирован ${filename}`,
+    toastEmptyExport: "Нечего экспортировать.",
+    toastEndOfScript: "Конец сценария",
+    toastManualPause: "Пауза при ручной прокрутке",
+    toastStorageFallback: "IndexedDB недоступна; сценарии сохраняются до закрытия вкладки.",
+    defaultScriptName: (dateStr) => `Сценарий ${dateStr}`,
+    sampleTitle: "Пример сценария для YouTube",
+    sampleScript: RU_SAMPLE,
+  },
+};
+
+export function getDictionary(lang: Lang): Dictionary {
+  return DICTIONARIES[lang] ?? DICTIONARIES.en;
+}

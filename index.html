@@ -1,13 +1,447 @@
 <!doctype html>
-<html lang="ru">
+<html lang="en" data-theme="dark">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Русский телесуфлер</title>
-    <link rel="stylesheet" href="styles.css" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#0b0d10" />
+    <meta
+      name="description"
+      content="Calm, camera-ready offline PWA teleprompter with smooth WPM pacing, Markdown scripts, and EN/RU interface."
+    />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta
+      name="apple-mobile-web-app-status-bar-style"
+      content="black-translucent"
+    />
+    <meta name="apple-mobile-web-app-title" content="Teleprompter" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" type="image/svg+xml" href="/icons/icon.svg" />
+    <link rel="apple-touch-icon" href="/icons/icon-maskable.svg" />
+    <title>Teleprompter</title>
   </head>
   <body>
-    <div id="app"></div>
-    <script type="module" src="app.js"></script>
+    <main class="app" id="shell">
+      <aside class="sidebar" id="sidebar" aria-label="Teleprompter controls">
+        <div class="brand">
+          <div>
+            <h1 data-i18n="brandTitle">Teleprompter</h1>
+            <span data-i18n="brandSubtitle">Camera-ready studio</span>
+          </div>
+          <div class="pill" data-i18n="offlineBadge">Offline</div>
+        </div>
+
+        <section class="panel">
+          <div class="panel-head">
+            <h2 data-i18n="panelScript">Script</h2>
+            <span class="live-badge" data-i18n="liveSyncBadge">Live sync</span>
+          </div>
+          <div class="stack">
+            <label class="dropzone" id="textDropzone">
+              <strong data-i18n="dropzoneTitle">Import file</strong>
+              <span data-i18n="dropzoneHint"
+                >.md, .txt, .srt, .vtt (UTF-8 / Windows-1251)</span
+              >
+              <input
+                id="textFile"
+                type="file"
+                accept=".md,.markdown,.txt,.srt,.vtt,text/plain,text/markdown"
+              />
+            </label>
+            <textarea
+              id="scriptInput"
+              spellcheck="true"
+              aria-label="Script editor"
+              placeholder="Paste or write your Markdown script here..."
+            ></textarea>
+            <div class="row">
+              <button
+                type="button"
+                class="ghost grow"
+                id="clearText"
+                data-i18n="clearBtn"
+                title="Clear script"
+              >
+                Clear
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <h2 data-i18n="panelDisplay">Display &amp; Pace</h2>
+          <div class="stack">
+            <label class="range">
+              <span class="range-head">
+                <span data-i18n="speedLabel">Reading speed</span>
+                <strong id="speedValue">140 WPM</strong>
+              </span>
+              <input
+                id="speedInput"
+                type="range"
+                min="80"
+                max="220"
+                step="5"
+                value="140"
+              />
+            </label>
+
+            <label class="range">
+              <span class="range-head">
+                <span data-i18n="fontSizeLabel">Text size</span>
+                <strong id="fontValue">54px</strong>
+              </span>
+              <input
+                id="fontSizeInput"
+                type="range"
+                min="28"
+                max="96"
+                step="2"
+                value="54"
+              />
+            </label>
+
+            <label class="range">
+              <span class="range-head">
+                <span data-i18n="readingWidthLabel">Column width</span>
+                <strong id="readingWidthValue">62%</strong>
+              </span>
+              <input
+                id="readingWidthInput"
+                type="range"
+                min="30"
+                max="100"
+                step="2"
+                value="62"
+              />
+            </label>
+
+            <label class="range">
+              <span class="range-head">
+                <span data-i18n="eyeLineLabel">Eye-line position</span>
+                <strong id="guideOffsetValue">22%</strong>
+              </span>
+              <input
+                id="guideOffsetInput"
+                type="range"
+                min="15"
+                max="50"
+                step="1"
+                value="22"
+              />
+            </label>
+
+            <div class="segmented" id="themeSegmented" role="group" aria-label="Color theme">
+              <button id="darkThemeBtn" type="button" data-i18n="themeDark">
+                Dark
+              </button>
+              <button id="lightThemeBtn" type="button" data-i18n="themeLight">
+                Light
+              </button>
+            </div>
+
+            <label class="toggle">
+              <span data-i18n="countdownLabel">3-2-1 Countdown</span>
+              <input
+                id="countdownToggle"
+                type="checkbox"
+                role="switch"
+                checked
+              />
+            </label>
+
+            <label class="toggle">
+              <span data-i18n="focusModeLabel">Focus Mode</span>
+              <input id="focusModeToggle" type="checkbox" role="switch" />
+            </label>
+
+            <div class="row">
+              <button
+                type="button"
+                class="primary grow"
+                id="presentSidebarBtn"
+                data-i18n="presentBtn"
+              >
+                Present
+              </button>
+              <button
+                type="button"
+                class="grow"
+                id="fullscreenBtn"
+                data-i18n="fullscreenBtn"
+              >
+                Fullscreen
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <h2 data-i18n="panelSections">Sections</h2>
+          <div class="stack">
+            <select id="sectionSelect" aria-label="Jump to section"></select>
+            <p class="hint" id="noHeadingsHint" hidden data-i18n="noHeadingsHint">
+              Add # or ## headings in your script for quick jumps.
+            </p>
+          </div>
+        </section>
+
+        <section class="panel">
+          <h2 data-i18n="panelLibrary">Saved Scripts</h2>
+          <div class="stack">
+            <input
+              id="scriptNameInput"
+              type="text"
+              placeholder="Script title"
+              aria-label="Script title"
+            />
+            <div class="row">
+              <button
+                type="button"
+                class="primary grow"
+                id="saveScriptBtn"
+                data-i18n="saveScriptBtn"
+              >
+                Save script
+              </button>
+              <button
+                type="button"
+                class="grow"
+                id="exportScriptBtn"
+                data-i18n="exportMdBtn"
+              >
+                Export .md
+              </button>
+            </div>
+            <div class="scripts" id="savedScripts"></div>
+          </div>
+        </section>
+      </aside>
+
+      <section class="stage" id="stage">
+        <header class="topbar">
+          <div class="row topbar-playback">
+            <button type="button" class="primary" id="playBtn">Play</button>
+            <button
+              type="button"
+              class="tool-button"
+              id="rewindBtn"
+              title="Rewind to start (R)"
+              aria-label="Rewind to start"
+            >
+              ↺
+            </button>
+            <button
+              type="button"
+              class="tool-button"
+              id="prevSectionBtn"
+              title="Previous section (←)"
+              aria-label="Previous section"
+            >
+              ←
+            </button>
+            <button
+              type="button"
+              class="tool-button"
+              id="nextSectionBtn"
+              title="Next section (→)"
+              aria-label="Next section"
+            >
+              →
+            </button>
+            <span class="wpm-badge" id="topbarWpm">140 WPM</span>
+          </div>
+
+          <div class="progress-group">
+            <div class="progress" aria-hidden="true">
+              <span id="progressBar"></span>
+            </div>
+            <span class="status tabular" id="progressPercent">0%</span>
+          </div>
+
+          <div class="row topbar-actions">
+            <button
+              type="button"
+              id="presentTopBtn"
+              data-i18n="presentTopBtn"
+            >
+              Present
+            </button>
+            <div class="lang-switch" role="group" aria-label="Language">
+              <button type="button" id="langEnBtn" data-lang="en">EN</button>
+              <button type="button" id="langRuBtn" data-lang="ru">RU</button>
+            </div>
+            <button
+              type="button"
+              class="tool-button"
+              id="shortcutsBtn"
+              title="Keyboard shortcuts (?)"
+              aria-label="Keyboard shortcuts"
+              aria-expanded="false"
+            >
+              ?
+            </button>
+          </div>
+        </header>
+
+        <div class="reader-wrap" id="readerWrap">
+          <div class="guide" id="guide" aria-hidden="true">
+            <span class="guide-caret guide-caret-left"></span>
+            <span class="guide-caret guide-caret-right"></span>
+          </div>
+
+          <div
+            class="reader"
+            id="reader"
+            tabindex="0"
+            aria-label="Teleprompter stage"
+          >
+            <div class="content" id="content"></div>
+          </div>
+
+          <!-- Always-visible Exit button in Presentation Mode -->
+          <button
+            type="button"
+            class="pres-exit"
+            id="exitPresentBtn"
+            data-i18n="exitPresentBtn"
+          >
+            Exit
+          </button>
+
+          <!-- Brief visual feedback for touch speed adjustments in Presentation Mode -->
+          <div
+            class="pres-feedback"
+            id="presFeedback"
+            aria-hidden="true"
+            hidden
+          ></div>
+
+          <!-- Floating Presentation Mode HUD -->
+          <div class="pres-hud" id="presHud">
+            <div class="pres-hud-inner">
+              <button
+                type="button"
+                class="primary pres-play"
+                id="hudPlayBtn"
+              >
+                Play
+              </button>
+              <button
+                type="button"
+                class="tool-button"
+                id="hudRewindBtn"
+                aria-label="Rewind"
+              >
+                ↺
+              </button>
+              <div class="hud-speed">
+                <button
+                  type="button"
+                  class="tool-button"
+                  id="hudSpeedDownBtn"
+                  aria-label="Slower"
+                >
+                  −
+                </button>
+                <span class="hud-wpm tabular" id="hudWpmValue">140 WPM</span>
+                <button
+                  type="button"
+                  class="tool-button"
+                  id="hudSpeedUpBtn"
+                  aria-label="Faster"
+                >
+                  +
+                </button>
+              </div>
+              <span class="hud-progress tabular" id="hudProgress">0%</span>
+            </div>
+            <div class="hud-hint" data-i18n="hudTapHint">
+              Tap center to play/pause · Top/bottom edge for speed
+            </div>
+          </div>
+
+          <!-- 3-2-1 Countdown overlay -->
+          <div
+            class="countdown-overlay"
+            id="countdownOverlay"
+            hidden
+            aria-live="assertive"
+          >
+            <div class="countdown-ring">
+              <span id="countdownDigit">3</span>
+            </div>
+          </div>
+        </div>
+
+        <footer class="bottombar">
+          <div class="status" id="lineStatus">Block 1 of 1</div>
+          <div class="footer-metrics">
+            <div class="status tabular" id="wordCount">0 words</div>
+            <div class="status tabular" id="readingTime">ETA 00m 00s</div>
+          </div>
+        </footer>
+      </section>
+    </main>
+
+    <!-- Collapsible Keyboard & Pedal Shortcuts Legend -->
+    <div
+      class="modal-backdrop"
+      id="shortcutsModal"
+      hidden
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="shortcutsHeading"
+    >
+      <div class="modal-card">
+        <div class="modal-header">
+          <h2 id="shortcutsHeading" data-i18n="shortcutsHeading">
+            Keyboard &amp; Pedal Shortcuts
+          </h2>
+          <button
+            type="button"
+            class="tool-button"
+            id="closeShortcutsBtn"
+            aria-label="Close"
+          >
+            ×
+          </button>
+        </div>
+        <div class="shortcut-grid">
+          <kbd>Space</kbd>
+          <span data-i18n="shortcutPlayPause">Play / Pause</span>
+          <span><kbd>↑</kbd> <kbd>↓</kbd></span>
+          <span data-i18n="shortcutSpeed">Adjust speed (±5 WPM)</span>
+          <span><kbd>←</kbd> <kbd>→</kbd></span>
+          <span data-i18n="shortcutSections">Previous / Next section</span>
+          <kbd>R</kbd>
+          <span data-i18n="shortcutRewind">Rewind to top</span>
+          <kbd>P</kbd>
+          <span data-i18n="shortcutPresent">Presentation Mode</span>
+          <kbd>F</kbd>
+          <span data-i18n="shortcutFullscreen">Native Fullscreen</span>
+          <kbd>Esc</kbd>
+          <span data-i18n="shortcutExit">Exit Presentation / Close</span>
+        </div>
+        <p class="modal-note" data-i18n="shortcutPedalHint">
+          Layout-independent bindings (works on EN &amp; RU keyboards and
+          Bluetooth arrow-key foot pedals).
+        </p>
+      </div>
+    </div>
+
+    <!-- Dedicated transient toast notification area -->
+    <div
+      class="toast-region"
+      id="toastRegion"
+      role="status"
+      aria-live="polite"
+      aria-atomic="true"
+    ></div>
+
+    <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
