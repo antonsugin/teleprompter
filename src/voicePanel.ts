@@ -16,7 +16,7 @@ interface DiffSegment {
 
 export interface VoicePanelCallbacks {
   getLang: () => Lang;
-  onSendToTeleprompter: (text: string, mode: "replace" | "append") => void;
+  onSendToTeleprompter: (text: string, mode: "replace" | "append" | "insert") => void;
   onNotify: (message: string, kind?: "info" | "success" | "error") => void;
 }
 
@@ -228,6 +228,8 @@ export class VoicePanel {
   private readonly transcribeBtn = requireEl<HTMLButtonElement>("voiceTranscribeBtn");
   private readonly transcriptInput = requireEl<HTMLTextAreaElement>("voiceTranscriptInput");
   private readonly cleanBtn = requireEl<HTMLButtonElement>("voiceCleanBtn");
+  private readonly copyBtn = requireEl<HTMLButtonElement>("voiceCopyBtn");
+  private readonly sendInsertBtn = requireEl<HTMLButtonElement>("voiceSendInsertBtn");
   private readonly sendReplaceBtn = requireEl<HTMLButtonElement>("voiceSendReplaceBtn");
   private readonly sendAppendBtn = requireEl<HTMLButtonElement>("voiceSendAppendBtn");
   private readonly busyStatus = requireEl<HTMLElement>("voiceBusyStatus");
@@ -282,6 +284,8 @@ export class VoicePanel {
     this.customTermsInput.setAttribute("aria-label", dict.voiceCustomTermsSummary);
     this.transcriptInput.placeholder = dict.voiceTranscriptPlaceholder;
     this.transcriptInput.setAttribute("aria-label", dict.voiceTranscriptAria);
+    this.copyBtn.title = dict.voiceCopyTitle;
+    this.copyBtn.setAttribute("aria-label", dict.voiceCopyTitle);
     this.diffCloseBtn.setAttribute("aria-label", dict.shortcutsClose);
     this.pinToggleBtn.setAttribute(
       "aria-label",
@@ -347,6 +351,8 @@ export class VoicePanel {
     this.recordBtn.disabled = this.busy || (!isRecording && !isRecordingSupported());
     this.transcribeBtn.disabled = this.busy || isRecording || !this.hasAudioReady();
     this.cleanBtn.disabled = this.busy || isRecording || !hasTranscript;
+    this.copyBtn.disabled = this.busy || !hasTranscript;
+    this.sendInsertBtn.disabled = this.busy || !hasTranscript;
     this.sendReplaceBtn.disabled = this.busy || !hasTranscript;
     this.sendAppendBtn.disabled = this.busy || !hasTranscript;
     this.diffRegenerateBtn.disabled = this.busy;
@@ -724,6 +730,31 @@ export class VoicePanel {
     this.diffAcceptBtn.focus();
   }
 
+  private async handleCopyTranscript(): Promise<void> {
+    const text = this.transcriptInput.value.trim();
+    if (!text) return;
+    const dict = this.t();
+
+    try {
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+        await navigator.clipboard.writeText(text);
+      } else {
+        const temp = document.createElement("textarea");
+        temp.value = text;
+        temp.setAttribute("readonly", "");
+        temp.style.position = "fixed";
+        temp.style.opacity = "0";
+        document.body.append(temp);
+        temp.select();
+        document.execCommand("copy");
+        temp.remove();
+      }
+      this.callbacks.onNotify(dict.toastCopiedTranscript, "success");
+    } catch {
+      this.callbacks.onNotify(dict.toastCopyFailed, "error");
+    }
+  }
+
   private bindEvents(): void {
     // PIN input — clears inline error & red border immediately on edit
     this.pinInput.addEventListener("input", () => {
@@ -813,6 +844,16 @@ export class VoicePanel {
 
     this.cleanBtn.addEventListener("click", () => {
       void this.handleCleanUp();
+    });
+
+    this.copyBtn.addEventListener("click", () => {
+      void this.handleCopyTranscript();
+    });
+
+    this.sendInsertBtn.addEventListener("click", () => {
+      const text = this.transcriptInput.value.trim();
+      if (!text) return;
+      this.callbacks.onSendToTeleprompter(text, "insert");
     });
 
     this.sendReplaceBtn.addEventListener("click", () => {

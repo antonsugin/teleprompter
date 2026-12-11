@@ -29,6 +29,45 @@ export interface SavedScript {
   updatedAt: number;
 }
 
+export interface ScriptSnapshot {
+  title: string;
+  text: string;
+  isSample: boolean;
+}
+
+const MAX_UNDO_SNAPSHOTS = 20;
+
+export class ScriptUndoStack {
+  private readonly stack: ScriptSnapshot[] = [];
+
+  public push(snapshot: ScriptSnapshot): void {
+    const top = this.stack[this.stack.length - 1];
+    if (top && top.text === snapshot.text && top.title === snapshot.title) {
+      return;
+    }
+    this.stack.push({
+      title: snapshot.title,
+      text: snapshot.text,
+      isSample: snapshot.isSample,
+    });
+    if (this.stack.length > MAX_UNDO_SNAPSHOTS) {
+      this.stack.shift();
+    }
+  }
+
+  public pop(): ScriptSnapshot | null {
+    return this.stack.pop() ?? null;
+  }
+
+  public canUndo(): boolean {
+    return this.stack.length > 0;
+  }
+
+  public clear(): void {
+    this.stack.length = 0;
+  }
+}
+
 const SETTINGS_KEY = "teleprompter:settings:v1";
 const DRAFT_KEY = "teleprompter:draft:v1";
 const SCRIPTS_IDB_KEY = "teleprompter:scripts:v1";

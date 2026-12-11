@@ -35,6 +35,14 @@ export interface Dictionary {
   voiceTranscriptAria: string;
   voiceSendReplaceBtn: string;
   voiceSendAppendBtn: string;
+  voiceSendInsertBtn: string;
+  voiceCopyBtn: string;
+  voiceCopyTitle: string;
+  // Replace confirmation modal
+  confirmReplaceHeading: string;
+  confirmReplaceBody: string;
+  confirmReplaceCancel: string;
+  confirmReplaceProceed: string;
   voiceTranscribing: string;
   voiceTranscribingChunk: (current: number, total: number) => string;
   voiceCleaning: string;
@@ -51,6 +59,12 @@ export interface Dictionary {
   dropzoneHint: string;
   scriptPlaceholder: string;
   scriptAria: string;
+  addSectionBtn: string;
+  addSectionTitle: string;
+  sectionTitlePlaceholder: string;
+  undoScriptBtn: string;
+  undoScriptTitle: string;
+  scriptFormatHint: string;
   clearBtn: string;
   clearTitle: string;
   liveSyncBadge: string;
@@ -143,6 +157,12 @@ export interface Dictionary {
   toastCleanAccepted: string;
   toastKeptOriginal: string;
   toastSentToStage: string;
+  toastReplacedScript: string;
+  toastAppendedScript: string;
+  toastInsertedAtCursor: string;
+  toastScriptUndone: string;
+  toastCopiedTranscript: string;
+  toastCopyFailed: string;
   // Defaults
   defaultScriptName: (dateStr: string) => string;
   sampleTitle: string;
@@ -233,6 +253,14 @@ export const DICTIONARIES: Record<Lang, Dictionary> = {
     voiceTranscriptAria: "Voice transcript",
     voiceSendReplaceBtn: "Replace script",
     voiceSendAppendBtn: "Append",
+    voiceSendInsertBtn: "Insert at cursor",
+    voiceCopyBtn: "Copy",
+    voiceCopyTitle: "Copy transcript to clipboard",
+    confirmReplaceHeading: "Replace current script?",
+    confirmReplaceBody:
+      "This will replace your current script in the editor. You can still undo right afterward with one click.",
+    confirmReplaceCancel: "Cancel",
+    confirmReplaceProceed: "Replace",
     voiceTranscribing: "Transcribing audio...",
     voiceTranscribingChunk: (current, total) => `Transcribing part ${current} of ${total}...`,
     voiceCleaning: "Cleaning transcript...",
@@ -247,6 +275,12 @@ export const DICTIONARIES: Record<Lang, Dictionary> = {
     dropzoneHint: ".md, .txt, .srt, .vtt (UTF-8 / Windows-1251)",
     scriptPlaceholder: "Paste or write your Markdown script here...",
     scriptAria: "Script editor",
+    addSectionBtn: "+ Section",
+    addSectionTitle: "Insert Markdown section heading at cursor",
+    sectionTitlePlaceholder: "Section Title",
+    undoScriptBtn: "Undo",
+    undoScriptTitle: "Undo last script change",
+    scriptFormatHint: "## Section · **bold** · *italic* · [pause]",
     clearBtn: "Clear",
     clearTitle: "Clear script",
     liveSyncBadge: "Live sync",
@@ -333,6 +367,12 @@ export const DICTIONARIES: Record<Lang, Dictionary> = {
     toastCleanAccepted: "Cleaned script accepted",
     toastKeptOriginal: "Kept original transcript",
     toastSentToStage: "Sent to teleprompter",
+    toastReplacedScript: "Script replaced",
+    toastAppendedScript: "Appended to script",
+    toastInsertedAtCursor: "Inserted at cursor",
+    toastScriptUndone: "Reverted last script change",
+    toastCopiedTranscript: "Transcript copied",
+    toastCopyFailed: "Could not copy to clipboard.",
     defaultScriptName: (dateStr) => `Script ${dateStr}`,
     sampleTitle: "Sample YouTube Script",
     sampleScript: EN_SAMPLE,
@@ -370,6 +410,14 @@ export const DICTIONARIES: Record<Lang, Dictionary> = {
     voiceTranscriptAria: "Расшифровка голоса",
     voiceSendReplaceBtn: "Заменить сценарий",
     voiceSendAppendBtn: "Добавить",
+    voiceSendInsertBtn: "Вставить в курсор",
+    voiceCopyBtn: "Копировать",
+    voiceCopyTitle: "Скопировать текст в буфер обмена",
+    confirmReplaceHeading: "Заменить текущий сценарий?",
+    confirmReplaceBody:
+      "Текущий текст сценария будет заменён. После замены его всё равно можно вернуть в один клик через «Отменить».",
+    confirmReplaceCancel: "Отмена",
+    confirmReplaceProceed: "Заменить",
     voiceTranscribing: "Расшифровываю аудио...",
     voiceTranscribingChunk: (current, total) => `Расшифровка части ${current} из ${total}...`,
     voiceCleaning: "Очищаю текст от слов-паразитов...",
@@ -384,6 +432,12 @@ export const DICTIONARIES: Record<Lang, Dictionary> = {
     dropzoneHint: ".md, .txt, .srt, .vtt (UTF-8 / Windows-1251)",
     scriptPlaceholder: "Вставьте или напишите сценарий в Markdown...",
     scriptAria: "Редактор сценария",
+    addSectionBtn: "+ Раздел",
+    addSectionTitle: "Вставить заголовок раздела Markdown в курсор",
+    sectionTitlePlaceholder: "Название раздела",
+    undoScriptBtn: "Отменить",
+    undoScriptTitle: "Отменить последнее изменение сценария",
+    scriptFormatHint: "## Раздел · **жирный** · *курсив* · [пауза]",
     clearBtn: "Очистить",
     clearTitle: "Очистить сценарий",
     liveSyncBadge: "Автообновление",
@@ -470,6 +524,12 @@ export const DICTIONARIES: Record<Lang, Dictionary> = {
     toastCleanAccepted: "Очищенный текст принят",
     toastKeptOriginal: "Оставлен оригинальный текст",
     toastSentToStage: "Отправлено в телесуфлёр",
+    toastReplacedScript: "Сценарий заменён",
+    toastAppendedScript: "Добавлено в конец сценария",
+    toastInsertedAtCursor: "Вставлено в позицию курсора",
+    toastScriptUndone: "Предыдущий сценарий восстановлен",
+    toastCopiedTranscript: "Текст скопирован",
+    toastCopyFailed: "Не удалось скопировать в буфер обмена.",
     defaultScriptName: (dateStr) => `Сценарий ${dateStr}`,
     sampleTitle: "Пример сценария для YouTube",
     sampleScript: RU_SAMPLE,

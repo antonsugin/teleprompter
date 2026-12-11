@@ -20,6 +20,7 @@ import {
   restoreScript,
   saveDraft,
   saveSettings,
+  ScriptUndoStack,
   SETTING_LIMITS,
   upsertScript,
   type AppSettings,
@@ -31,6 +32,7 @@ import { VoicePanel } from "./voicePanel";
 
 const LIVE_SYNC_DEBOUNCE_MS = 180;
 const UNDO_TOAST_MS = 5000;
+const SCRIPT_UNDO_TOAST_MS = 10000;
 const STANDARD_TOAST_MS = 3000;
 const WPM_STEP = 5;
 
@@ -67,6 +69,9 @@ export class TeleprompterUI {
 
   private readonly engine: ScrollEngine;
   private readonly voicePanel: VoicePanel;
+  private readonly scriptUndo = new ScriptUndoStack();
+  private scriptSelection: { start: number; end: number } | null = null;
+  private pendingReplaceText: string | null = null;
 
   // DOM References
   private readonly shell = requireEl<HTMLElement>("shell");
@@ -74,6 +79,8 @@ export class TeleprompterUI {
   private readonly textDropzone = requireEl<HTMLLabelElement>("textDropzone");
   private readonly textFile = requireEl<HTMLInputElement>("textFile");
   private readonly scriptInput = requireEl<HTMLTextAreaElement>("scriptInput");
+  private readonly insertSectionBtn = requireEl<HTMLButtonElement>("insertSectionBtn");
+  private readonly undoScriptBtn = requireEl<HTMLButtonElement>("undoScriptBtn");
   private readonly clearTextBtn = requireEl<HTMLButtonElement>("clearText");
 
   private readonly speedInput = requireEl<HTMLInputElement>("speedInput");
@@ -132,6 +139,10 @@ export class TeleprompterUI {
 
   private readonly shortcutsModal = requireEl<HTMLElement>("shortcutsModal");
   private readonly closeShortcutsBtn = requireEl<HTMLButtonElement>("closeShortcutsBtn");
+  private readonly confirmReplaceModal = requireEl<HTMLElement>("confirmReplaceModal");
+  private readonly confirmReplaceCloseBtn = requireEl<HTMLButtonElement>("confirmReplaceCloseBtn");
+  private readonly confirmReplaceCancelBtn = requireEl<HTMLButtonElement>("confirmReplaceCancelBtn");
+  private readonly confirmReplaceProceedBtn = requireEl<HTMLButtonElement>("confirmReplaceProceedBtn");
   private readonly toastRegion = requireEl<HTMLElement>("toastRegion");
 
   constructor() {
@@ -177,6 +188,7 @@ export class TeleprompterUI {
     });
 
     this.renderStage();
+    this.updateUndoButton();
     this.voicePanel.init();
     this.bindEvents();
 
@@ -212,7 +224,10 @@ export class TeleprompterUI {
     this.reader.setAttribute("aria-label", dict.readerAria);
     this.scriptInput.placeholder = dict.scriptPlaceholder;
     this.scriptInput.setAttribute("aria-label", dict.scriptAria);
+    this.insertSectionBtn.title = dict.addSectionTitle;
+    this.undoScriptBtn.title = dict.undoScriptTitle;
     this.clearTextBtn.title = dict.clearTitle;
+    this.confirmReplaceCloseBtn.setAttribute("aria-label", dict.shortcutsClose);
     this.themeSegmented.setAttribute("aria-label", dict.themeAria);
     this.sectionSelect.setAttribute("aria-label", dict.sectionSelectAria);
     this.scriptNameInput.placeholder = dict.scriptNamePlaceholder;
@@ -723,6 +738,9 @@ export class TeleprompterUI {
       const text = isCaptionFilename(file.name) ? parseCaptions(decoded) : decoded;
 
       const baseTitle = file.name.replace(/\.[^.]+$/, "").trim();
+      if (this.scriptInput.value.trim()) {
+        this.pushUndoSnapshot();
+      }
       this.draft = {
         title: baseTitle || this.draft.title,
         text,
@@ -825,11 +843,156 @@ export class TeleprompterUI {
     this.showToast(this.t().toastExported(filename), { kind: "success" });
   }
 
-  private applyVoiceScriptToStage(text: string, mode: "replace" | "append"): void {
-    const nextText =
-      mode === "append" && this.draft.text.trim()
-        ? `${this.draft.text.trimEnd()}\n\n${text}`
-        : text;
+  private updateUndoButton(): void {
+    this.undoScriptBtn.disabled = !this.scriptUndo.canUndo();
+  }
+
+  private pushUndoSnapshot(): void {
+    if (this.draftDebounceTimer !== null) {
+      window.clearTimeout(this.draftDebounceTimer);
+      this.draftDebounceTimer = null;
+    }
+    this.scriptUndo.push({
+      title: this.scriptNameInput.value,
+      text: this.scriptInput.value,
+      isSample: this.draft.isSample,
+    });
+    this.updateUndoButton();
+  }
+
+  private undoLastScriptChange(): void {
+    const previous = this.scriptUndo.pop();
+    this.updateUndoButton();
+    if (!previous) return;
+
+    if (this.draftDebounceTimer !== null) {
+      window.clearTimeout(this.draftDebounceTimer);
+      this.draftDebounceTimer = null;
+    }
+
+    this.draft = {
+      title: previous.title,
+      text: previous.text,
+      updatedAt: Date.now(),
+      isSample: previous.isSample,
+    };
+    this.scriptInput.value = previous.text;
+    this.scriptNameInput.value = previous.title;
+    saveDraft(this.draft);
+    this.renderStage();
+    this.showToast(this.t().toastScriptUndone, { kind: "info" });
+  }
+
+  private captureScriptSelection(): void {
+    this.scriptSelection = {
+      start: this.scriptInput.selectionStart ?? this.scriptInput.value.length,
+      end: this.scriptInput.selectionEnd ?? this.scriptInput.value.length,
+    };
+  }
+
+  private handleInsertSection(): void {
+    const current = this.scriptInput.value;
+    const start = this.scriptSelection
+      ? Math.min(this.scriptSelection.start, current.length)
+      : current.length;
+    const end = this.scriptSelection
+      ? Math.min(this.scriptSelection.end, current.length)
+      : current.length;
+
+    const before = current.slice(0, start);
+    const after = current.slice(end);
+    const placeholder = this.t().sectionTitlePlaceholder;
+
+    let prefix = "";
+    if (before.trim().length > 0) {
+      if (before.endsWith("\n\n")) prefix = "";
+      else if (before.endsWith("\n")) prefix = "\n";
+      else prefix = "\n\n";
+    }
+
+    const suffix = after.length > 0 && !after.startsWith("\n") ? "\n\n" : "\n";
+    const headingLine = `## ${placeholder}`;
+    const nextText = `${before}${prefix}${headingLine}${suffix}${after}`;
+
+    const titleStart = before.length + prefix.length + 3; // after "## "
+    const titleEnd = titleStart + placeholder.length;
+
+    this.scriptInput.value = nextText;
+    this.draft = {
+      title: this.draft.title,
+      text: nextText,
+      updatedAt: Date.now(),
+      isSample: false,
+    };
+    saveDraft(this.draft);
+    this.renderStage();
+
+    this.scriptInput.focus();
+    this.scriptInput.setSelectionRange(titleStart, titleEnd);
+    this.scriptSelection = { start: titleStart, end: titleEnd };
+  }
+
+  private openConfirmReplaceModal(incomingText: string): void {
+    this.pendingReplaceText = incomingText;
+    this.confirmReplaceModal.hidden = false;
+    this.confirmReplaceProceedBtn.focus();
+  }
+
+  private closeConfirmReplaceModal(): void {
+    this.pendingReplaceText = null;
+    this.confirmReplaceModal.hidden = true;
+  }
+
+  private applyVoiceScriptToStage(
+    text: string,
+    mode: "replace" | "append" | "insert"
+  ): void {
+    const currentText = this.scriptInput.value;
+
+    if (
+      mode === "replace" &&
+      currentText.trim().length > 0 &&
+      currentText.trim() !== text.trim()
+    ) {
+      this.openConfirmReplaceModal(text);
+      return;
+    }
+
+    this.commitVoiceScriptChange(text, mode);
+  }
+
+  private commitVoiceScriptChange(
+    text: string,
+    mode: "replace" | "append" | "insert"
+  ): void {
+    const current = this.scriptInput.value;
+    this.pushUndoSnapshot();
+
+    let nextText: string;
+    let toastMessage: string;
+
+    if (mode === "replace") {
+      nextText = text;
+      toastMessage = this.t().toastReplacedScript;
+      this.scriptSelection = { start: 0, end: 0 };
+    } else if (mode === "insert" && this.scriptSelection !== null && current.trim().length > 0) {
+      const start = Math.min(this.scriptSelection.start, current.length);
+      const end = Math.min(this.scriptSelection.end, current.length);
+      const before = current.slice(0, start).trimEnd();
+      const after = current.slice(end).trimStart();
+
+      const parts = [before, text, after].filter((part) => part.length > 0);
+      nextText = parts.join("\n\n");
+
+      const newCursor = before.length > 0 ? before.length + 2 + text.length : text.length;
+      this.scriptSelection = { start: newCursor, end: newCursor };
+      toastMessage = this.t().toastInsertedAtCursor;
+    } else {
+      nextText = current.trim() ? `${current.trimEnd()}\n\n${text}` : text;
+      this.scriptSelection = { start: nextText.length, end: nextText.length };
+      toastMessage =
+        mode === "insert" ? this.t().toastInsertedAtCursor : this.t().toastAppendedScript;
+    }
 
     this.draft = {
       title: this.draft.title,
@@ -841,16 +1004,25 @@ export class TeleprompterUI {
     this.scriptInput.value = nextText;
     saveDraft(this.draft);
     this.renderStage();
-    this.engine.rewind();
+
+    if (mode === "replace") {
+      this.engine.rewind();
+    }
     this.reader.focus({ preventScroll: true });
-    this.showToast(this.t().toastSentToStage, { kind: "success" });
+
+    this.showToast(toastMessage, {
+      kind: "success",
+      durationMs: SCRIPT_UNDO_TOAST_MS,
+      actionLabel: this.t().toastUndo,
+      onAction: () => this.undoLastScriptChange(),
+    });
   }
 
   private handleClearScript(): void {
-    const previousDraft = { ...this.draft };
-    if (!previousDraft.text.trim()) return;
+    if (!this.scriptInput.value.trim()) return;
 
     this.engine.pause("user");
+    this.pushUndoSnapshot();
     this.draft = {
       title: "",
       text: "",
@@ -859,28 +1031,31 @@ export class TeleprompterUI {
     };
     this.scriptInput.value = "";
     this.scriptNameInput.value = "";
+    this.scriptSelection = { start: 0, end: 0 };
     saveDraft(this.draft);
     this.renderStage();
 
     this.showToast(this.t().toastCleared, {
       kind: "info",
-      durationMs: UNDO_TOAST_MS,
+      durationMs: SCRIPT_UNDO_TOAST_MS,
       actionLabel: this.t().toastUndo,
-      onAction: () => {
-        this.draft = previousDraft;
-        this.scriptInput.value = previousDraft.text;
-        this.scriptNameInput.value = previousDraft.title;
-        saveDraft(this.draft);
-        this.renderStage();
-      },
+      onAction: () => this.undoLastScriptChange(),
     });
   }
 
   private bindEvents(): void {
-    // Script input live debounced sync
+    // Script input live debounced sync + cursor selection tracking
     this.scriptInput.addEventListener("input", () => {
+      this.captureScriptSelection();
       this.updateDraftLive(this.scriptInput.value);
     });
+    this.scriptInput.addEventListener("select", () => this.captureScriptSelection());
+    this.scriptInput.addEventListener("keyup", () => this.captureScriptSelection());
+    this.scriptInput.addEventListener("click", () => this.captureScriptSelection());
+    this.scriptInput.addEventListener("blur", () => this.captureScriptSelection());
+
+    this.insertSectionBtn.addEventListener("click", () => this.handleInsertSection());
+    this.undoScriptBtn.addEventListener("click", () => this.undoLastScriptChange());
 
     this.scriptNameInput.addEventListener("input", () => {
       this.draft = {
@@ -1067,6 +1242,9 @@ export class TeleprompterUI {
       if (loadBtn?.dataset.id) {
         const script = this.savedScripts.find((s) => s.id === loadBtn.dataset.id);
         if (script) {
+          if (this.scriptInput.value.trim()) {
+            this.pushUndoSnapshot();
+          }
           this.draft = {
             title: script.name,
             text: script.text,
@@ -1075,6 +1253,7 @@ export class TeleprompterUI {
           };
           this.scriptInput.value = script.text;
           this.scriptNameInput.value = script.name;
+          this.scriptSelection = { start: 0, end: 0 };
           saveDraft(this.draft);
           this.renderStage();
           this.engine.rewind();
@@ -1101,9 +1280,34 @@ export class TeleprompterUI {
       }
     });
 
+    // Safe Replace confirmation modal
+    this.confirmReplaceCancelBtn.addEventListener("click", () => {
+      this.closeConfirmReplaceModal();
+    });
+    this.confirmReplaceCloseBtn.addEventListener("click", () => {
+      this.closeConfirmReplaceModal();
+    });
+    this.confirmReplaceModal.addEventListener("click", (event) => {
+      if (event.target === this.confirmReplaceModal) {
+        this.closeConfirmReplaceModal();
+      }
+    });
+    this.confirmReplaceProceedBtn.addEventListener("click", () => {
+      const nextText = this.pendingReplaceText;
+      this.closeConfirmReplaceModal();
+      if (nextText !== null) {
+        this.commitVoiceScriptChange(nextText, "replace");
+      }
+    });
+
     // Layout-independent keyboard & Bluetooth foot-pedal shortcuts via event.code
     document.addEventListener("keydown", (event) => {
       if (event.code === "Escape") {
+        if (!this.confirmReplaceModal.hidden) {
+          event.preventDefault();
+          this.closeConfirmReplaceModal();
+          return;
+        }
         if (this.voicePanel.isModalOpen()) {
           event.preventDefault();
           this.voicePanel.closeDiffModal();

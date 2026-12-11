@@ -51,16 +51,29 @@
                 accept=".md,.markdown,.txt,.srt,.vtt,text/plain,text/markdown"
               />
             </label>
-            <textarea
-              id="scriptInput"
-              spellcheck="true"
-              aria-label="Script editor"
-              placeholder="Paste or write your Markdown script here..."
-            ></textarea>
-            <div class="row">
+            <div class="row script-toolbar">
               <button
                 type="button"
-                class="ghost grow"
+                class="compact-btn"
+                id="insertSectionBtn"
+                data-i18n="addSectionBtn"
+                title="Insert Markdown section heading at cursor"
+              >
+                + Section
+              </button>
+              <button
+                type="button"
+                class="compact-btn"
+                id="undoScriptBtn"
+                data-i18n="undoScriptBtn"
+                title="Undo last script change"
+                disabled
+              >
+                Undo
+              </button>
+              <button
+                type="button"
+                class="ghost compact-btn"
                 id="clearText"
                 data-i18n="clearBtn"
                 title="Clear script"
@@ -68,6 +81,15 @@
                 Clear
               </button>
             </div>
+            <textarea
+              id="scriptInput"
+              spellcheck="true"
+              aria-label="Script editor"
+              placeholder="Paste or write your Markdown script here..."
+            ></textarea>
+            <p class="hint format-hint" data-i18n="scriptFormatHint">
+              ## Section · **bold** · *italic* · [pause]
+            </p>
           </div>
         </section>
 
@@ -218,26 +240,43 @@
               >
                 Clean Up
               </button>
-            </div>
-
-            <div class="row">
               <button
                 type="button"
-                class="grow"
-                id="voiceSendReplaceBtn"
-                data-i18n="voiceSendReplaceBtn"
+                class="compact-btn"
+                id="voiceCopyBtn"
+                data-i18n="voiceCopyBtn"
+                title="Copy transcript to clipboard"
                 disabled
               >
-                Replace script
+                Copy
+              </button>
+            </div>
+
+            <div class="voice-send-grid">
+              <button
+                type="button"
+                id="voiceSendInsertBtn"
+                data-i18n="voiceSendInsertBtn"
+                disabled
+              >
+                Insert at cursor
               </button>
               <button
                 type="button"
-                class="grow"
                 id="voiceSendAppendBtn"
                 data-i18n="voiceSendAppendBtn"
                 disabled
               >
                 Append
+              </button>
+              <button
+                type="button"
+                class="voice-replace-btn"
+                id="voiceSendReplaceBtn"
+                data-i18n="voiceSendReplaceBtn"
+                disabled
+              >
+                Replace script
               </button>
             </div>
           </div>
@@ -670,6 +709,54 @@
             data-i18n="diffKeepOriginalBtn"
           >
             Keep Original
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Safe Replace Script Confirmation Modal -->
+    <div
+      class="modal-backdrop"
+      id="confirmReplaceModal"
+      hidden
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="confirmReplaceHeading"
+    >
+      <div class="modal-card confirm-card">
+        <div class="modal-header">
+          <h2 id="confirmReplaceHeading" data-i18n="confirmReplaceHeading">
+            Replace current script?
+          </h2>
+          <button
+            type="button"
+            class="tool-button"
+            id="confirmReplaceCloseBtn"
+            aria-label="Close"
+          >
+            ×
+          </button>
+        </div>
+        <p class="confirm-body" data-i18n="confirmReplaceBody">
+          This will replace your current script in the editor. You can still
+          undo right afterward with one click.
+        </p>
+        <div class="confirm-actions">
+          <button
+            type="button"
+            class="ghost"
+            id="confirmReplaceCancelBtn"
+            data-i18n="confirmReplaceCancel"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            class="primary"
+            id="confirmReplaceProceedBtn"
+            data-i18n="confirmReplaceProceed"
+          >
+            Replace
           </button>
         </div>
       </div>
