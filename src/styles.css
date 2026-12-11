@@ -248,6 +248,10 @@ button:disabled {
   gap: 4px;
 }
 
+.segmented.segmented-3 {
+  grid-template-columns: repeat(3, 1fr);
+}
+
 .segmented button {
   border: 0;
   min-height: 34px;
@@ -344,6 +348,7 @@ button:disabled {
 /* >= 16px on all inputs/textareas/selects to prevent iOS Safari focus zoom */
 textarea,
 input[type="text"],
+input[type="password"],
 select {
   width: 100%;
   border: 1px solid var(--line);
@@ -353,6 +358,11 @@ select {
   padding: 10px 12px;
   font-size: 16px;
   line-height: 1.45;
+}
+
+input.input-error {
+  border-color: var(--danger);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--danger) 28%, transparent);
 }
 
 textarea {
@@ -967,6 +977,194 @@ kbd {
   font-size: 12px;
   font-weight: 650;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+/* Voice Brain-Dump Panel & Diff Review Modal */
+.voice-pin-tag {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--accent-strong);
+  background: color-mix(in srgb, var(--accent-strong) 14%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent-strong) 35%, transparent);
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.terms-details {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel-soft);
+  padding: 8px 10px;
+}
+
+.terms-details summary {
+  cursor: pointer;
+  font-size: 13px;
+  color: var(--muted);
+  user-select: none;
+}
+
+.terms-details[open] summary {
+  margin-bottom: 8px;
+  color: var(--text);
+}
+
+.record-btn {
+  font-weight: 720;
+  border-color: color-mix(in srgb, var(--danger) 55%, var(--line));
+  color: var(--text);
+}
+
+.record-btn.is-recording {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: #ffffff;
+}
+
+.record-meta {
+  display: grid;
+  gap: 6px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid color-mix(in srgb, var(--danger) 45%, var(--line));
+  background: color-mix(in srgb, var(--danger) 10%, var(--panel));
+}
+
+.record-live-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.record-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  background: var(--danger);
+  animation: pulse-rec 1.1s ease-in-out infinite;
+}
+
+@keyframes pulse-rec {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.38;
+    transform: scale(0.84);
+  }
+}
+
+.muted-text {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.chunk-pill {
+  padding: 2px 8px;
+  font-size: 11px;
+}
+
+.voice-audio-preview {
+  width: 100%;
+  height: 38px;
+}
+
+.voice-busy {
+  font-size: 13px;
+  color: var(--accent);
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--accent) 12%, var(--panel));
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--line));
+}
+
+.voice-transcript {
+  min-height: 120px;
+}
+
+.diff-card {
+  width: min(880px, 100%);
+  max-height: min(86vh, 86dvh);
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: 14px;
+}
+
+.diff-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.diff-col {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg);
+  min-height: 0;
+  overflow: hidden;
+}
+
+.diff-col-head {
+  padding: 8px 12px;
+  font-size: 12px;
+  font-weight: 760;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+  border-bottom: 1px solid var(--line);
+  background: var(--panel-soft);
+}
+
+.diff-body {
+  padding: 12px;
+  overflow-y: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--text);
+}
+
+.diff-del {
+  background: color-mix(in srgb, var(--danger) 24%, transparent);
+  color: color-mix(in srgb, var(--danger) 85%, var(--text));
+  text-decoration: line-through;
+  border-radius: 3px;
+  padding: 0 2px;
+}
+
+.diff-ins {
+  background: color-mix(in srgb, var(--accent) 24%, transparent);
+  color: var(--text);
+  text-decoration: none;
+  border-radius: 3px;
+  padding: 0 2px;
+}
+
+.diff-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+@media (max-width: 720px) {
+  .diff-grid {
+    grid-template-columns: 1fr;
+    overflow-y: auto;
+  }
+
+  .diff-col {
+    max-height: 32dvh;
+  }
 }
 
 /* Dedicated Toast Notification Area */

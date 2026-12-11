@@ -35,6 +35,7 @@ self.addEventListener("fetch", (event) => {
 
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
+  if (url.pathname.startsWith("/api/")) return;
 
   // Network-first for document navigations so deployments update promptly while staying offline-safe
   if (request.mode === "navigate") {

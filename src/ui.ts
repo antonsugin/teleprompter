@@ -27,6 +27,7 @@ import {
   type SavedScript,
   type Theme,
 } from "./state";
+import { VoicePanel } from "./voicePanel";
 
 const LIVE_SYNC_DEBOUNCE_MS = 180;
 const UNDO_TOAST_MS = 5000;
@@ -65,6 +66,7 @@ export class TeleprompterUI {
   private tapPointerStart: { x: number; y: number; time: number } | null = null;
 
   private readonly engine: ScrollEngine;
+  private readonly voicePanel: VoicePanel;
 
   // DOM References
   private readonly shell = requireEl<HTMLElement>("shell");
@@ -149,6 +151,12 @@ export class TeleprompterUI {
       onCountdownChange: (digit) => this.handleCountdownChange(digit),
       onMetricsChange: (snapshot) => this.handleMetricsChange(snapshot),
     });
+
+    this.voicePanel = new VoicePanel({
+      getLang: () => this.settings.lang,
+      onSendToTeleprompter: (text, mode) => this.applyVoiceScriptToStage(text, mode),
+      onNotify: (message, kind) => this.showToast(message, { kind }),
+    });
   }
 
   public async init(): Promise<void> {
@@ -169,6 +177,7 @@ export class TeleprompterUI {
     });
 
     this.renderStage();
+    this.voicePanel.init();
     this.bindEvents();
 
     this.savedScripts = await listScripts();
@@ -233,6 +242,7 @@ export class TeleprompterUI {
     this.updateFullscreenButtonLabel();
     this.updateSpeedDisplays();
     this.updateWordAndEtaDisplays();
+    this.voicePanel.updateLanguage();
   }
 
   private setLanguage(lang: Lang): void {
@@ -815,6 +825,27 @@ export class TeleprompterUI {
     this.showToast(this.t().toastExported(filename), { kind: "success" });
   }
 
+  private applyVoiceScriptToStage(text: string, mode: "replace" | "append"): void {
+    const nextText =
+      mode === "append" && this.draft.text.trim()
+        ? `${this.draft.text.trimEnd()}\n\n${text}`
+        : text;
+
+    this.draft = {
+      title: this.draft.title,
+      text: nextText,
+      updatedAt: Date.now(),
+      isSample: false,
+    };
+
+    this.scriptInput.value = nextText;
+    saveDraft(this.draft);
+    this.renderStage();
+    this.engine.rewind();
+    this.reader.focus({ preventScroll: true });
+    this.showToast(this.t().toastSentToStage, { kind: "success" });
+  }
+
   private handleClearScript(): void {
     const previousDraft = { ...this.draft };
     if (!previousDraft.text.trim()) return;
@@ -1073,6 +1104,11 @@ export class TeleprompterUI {
     // Layout-independent keyboard & Bluetooth foot-pedal shortcuts via event.code
     document.addEventListener("keydown", (event) => {
       if (event.code === "Escape") {
+        if (this.voicePanel.isModalOpen()) {
+          event.preventDefault();
+          this.voicePanel.closeDiffModal();
+          return;
+        }
         if (!this.shortcutsModal.hidden) {
           event.preventDefault();
           this.setShortcutsOpen(false);

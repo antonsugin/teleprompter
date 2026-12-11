@@ -7,9 +7,45 @@ export interface Dictionary {
   offlineBadge: string;
   // Sections
   panelScript: string;
+  panelVoice: string;
   panelDisplay: string;
   panelSections: string;
   panelLibrary: string;
+  // Voice Brain-Dump panel
+  voicePinLabel: string;
+  voicePinPlaceholder: string;
+  voicePinShow: string;
+  voicePinHide: string;
+  voiceModeAria: string;
+  voiceModeRuEn: string;
+  voiceModeEn: string;
+  voiceModeAuto: string;
+  voiceCustomTermsSummary: string;
+  voiceCustomTermsPlaceholder: string;
+  voiceRecordBtn: string;
+  voiceStopBtn: string;
+  voiceMobileHint: string;
+  voiceChunkCount: (count: number) => string;
+  voiceRecordingReady: string;
+  voiceAudioDropTitle: string;
+  voiceAudioDropHint: string;
+  voiceTranscribeBtn: string;
+  voiceCleanBtn: string;
+  voiceTranscriptPlaceholder: string;
+  voiceTranscriptAria: string;
+  voiceSendReplaceBtn: string;
+  voiceSendAppendBtn: string;
+  voiceTranscribing: string;
+  voiceTranscribingChunk: (current: number, total: number) => string;
+  voiceCleaning: string;
+  // Diff Review modal
+  diffHeading: string;
+  diffOriginalLabel: string;
+  diffCleanedLabel: string;
+  diffProviderLabel: (provider: string) => string;
+  diffAcceptBtn: string;
+  diffRegenerateBtn: string;
+  diffKeepOriginalBtn: string;
   // Script panel
   dropzoneTitle: string;
   dropzoneHint: string;
@@ -90,6 +126,19 @@ export interface Dictionary {
   toastEndOfScript: string;
   toastManualPause: string;
   toastStorageFallback: string;
+  toastInvalidPin: string;
+  toastAudioTooLarge: string;
+  toastRateLimited: string;
+  toastMicUnsupported: string;
+  toastMicDenied: string;
+  toastMicFailed: string;
+  toastTranscribed: string;
+  toastEmptyTranscript: string;
+  toastTranscribeError: string;
+  toastCleanError: string;
+  toastCleanAccepted: string;
+  toastKeptOriginal: string;
+  toastSentToStage: string;
   // Defaults
   defaultScriptName: (dateStr: string) => string;
   sampleTitle: string;
@@ -137,6 +186,15 @@ function ruWordPlural(count: number): string {
   return "слов";
 }
 
+function ruChunkPlural(count: number): string {
+  const mod100 = count % 100;
+  const mod10 = count % 10;
+  if (mod100 > 10 && mod100 < 20) return "частей";
+  if (mod10 === 1) return "часть";
+  if (mod10 >= 2 && mod10 <= 4) return "части";
+  return "частей";
+}
+
 export const DICTIONARIES: Record<Lang, Dictionary> = {
   en: {
     appTitle: "Teleprompter",
@@ -144,9 +202,43 @@ export const DICTIONARIES: Record<Lang, Dictionary> = {
     brandSubtitle: "Camera-ready studio",
     offlineBadge: "Offline",
     panelScript: "Script",
+    panelVoice: "Voice Brain-Dump",
     panelDisplay: "Display & Pace",
     panelSections: "Sections",
     panelLibrary: "Saved Scripts",
+    voicePinLabel: "Access PIN",
+    voicePinPlaceholder: "Enter PIN for AI voice",
+    voicePinShow: "Show PIN",
+    voicePinHide: "Hide PIN",
+    voiceModeAria: "Speech language mode",
+    voiceModeRuEn: "RU + EN",
+    voiceModeEn: "EN",
+    voiceModeAuto: "Auto",
+    voiceCustomTermsSummary: "Custom terms (optional)",
+    voiceCustomTermsPlaceholder: "Vercel, roadmap, brand or project names...",
+    voiceRecordBtn: "Record",
+    voiceStopBtn: "Stop",
+    voiceMobileHint: "Keep screen open while recording",
+    voiceChunkCount: (count) => `${count} ${count === 1 ? "part" : "parts"}`,
+    voiceRecordingReady: "Recording ready",
+    voiceAudioDropTitle: "Upload audio",
+    voiceAudioDropHint: ".m4a, .mp3, .wav, .webm, .ogg, .mp4 (max 4.2 MB)",
+    voiceTranscribeBtn: "Transcribe",
+    voiceCleanBtn: "Clean Up",
+    voiceTranscriptPlaceholder: "Raw transcript appears here. You can also paste rough notes to clean up...",
+    voiceTranscriptAria: "Voice transcript",
+    voiceSendReplaceBtn: "Replace script",
+    voiceSendAppendBtn: "Append",
+    voiceTranscribing: "Transcribing audio...",
+    voiceTranscribingChunk: (current, total) => `Transcribing part ${current} of ${total}...`,
+    voiceCleaning: "Cleaning transcript...",
+    diffHeading: "Review Cleaned Script",
+    diffOriginalLabel: "Original",
+    diffCleanedLabel: "Cleaned",
+    diffProviderLabel: (provider) => `via ${provider}`,
+    diffAcceptBtn: "Accept",
+    diffRegenerateBtn: "Regenerate",
+    diffKeepOriginalBtn: "Keep Original",
     dropzoneTitle: "Import file",
     dropzoneHint: ".md, .txt, .srt, .vtt (UTF-8 / Windows-1251)",
     scriptPlaceholder: "Paste or write your Markdown script here...",
@@ -219,6 +311,19 @@ export const DICTIONARIES: Record<Lang, Dictionary> = {
     toastEndOfScript: "Reached end of script",
     toastManualPause: "Paused on manual scroll",
     toastStorageFallback: "IndexedDB unavailable; scripts kept for this session.",
+    toastInvalidPin: "Invalid or missing PIN. Check your Access PIN.",
+    toastAudioTooLarge: "Audio file exceeds the 4.2 MB upload limit.",
+    toastRateLimited: "Rate limit reached. Wait a moment and try again.",
+    toastMicUnsupported: "Microphone recording is not supported in this browser.",
+    toastMicDenied: "Microphone permission was denied.",
+    toastMicFailed: "Recording failed. Please try again.",
+    toastTranscribed: "Audio transcribed",
+    toastEmptyTranscript: "No speech detected in audio.",
+    toastTranscribeError: "Transcription failed. Please try again.",
+    toastCleanError: "Could not clean transcript. Please try again.",
+    toastCleanAccepted: "Cleaned script accepted",
+    toastKeptOriginal: "Kept original transcript",
+    toastSentToStage: "Sent to teleprompter",
     defaultScriptName: (dateStr) => `Script ${dateStr}`,
     sampleTitle: "Sample YouTube Script",
     sampleScript: EN_SAMPLE,
@@ -229,9 +334,43 @@ export const DICTIONARIES: Record<Lang, Dictionary> = {
     brandSubtitle: "Запись в камеру",
     offlineBadge: "Офлайн",
     panelScript: "Сценарий",
+    panelVoice: "Голос → Сценарий",
     panelDisplay: "Вид и темп",
     panelSections: "Разделы",
     panelLibrary: "Библиотека",
+    voicePinLabel: "PIN-код доступа",
+    voicePinPlaceholder: "Введите PIN для AI-голоса",
+    voicePinShow: "Показать PIN",
+    voicePinHide: "Скрыть PIN",
+    voiceModeAria: "Режим языка речи",
+    voiceModeRuEn: "RU + EN",
+    voiceModeEn: "EN",
+    voiceModeAuto: "Авто",
+    voiceCustomTermsSummary: "Свои термины (опционально)",
+    voiceCustomTermsPlaceholder: "Vercel, roadmap, названия проектов...",
+    voiceRecordBtn: "Запись",
+    voiceStopBtn: "Стоп",
+    voiceMobileHint: "Не блокируйте экран во время записи",
+    voiceChunkCount: (count) => `${count} ${ruChunkPlural(count)}`,
+    voiceRecordingReady: "Запись готова",
+    voiceAudioDropTitle: "Загрузить аудио",
+    voiceAudioDropHint: ".m4a, .mp3, .wav, .webm, .ogg, .mp4 (до 4.2 МБ)",
+    voiceTranscribeBtn: "Расшифровать",
+    voiceCleanBtn: "Очистить текст",
+    voiceTranscriptPlaceholder: "Расшифровка появится здесь. Также можно вставить черновой текст для очистки...",
+    voiceTranscriptAria: "Расшифровка голоса",
+    voiceSendReplaceBtn: "Заменить сценарий",
+    voiceSendAppendBtn: "Добавить",
+    voiceTranscribing: "Расшифровываю аудио...",
+    voiceTranscribingChunk: (current, total) => `Расшифровка части ${current} из ${total}...`,
+    voiceCleaning: "Очищаю текст от слов-паразитов...",
+    diffHeading: "Проверка очищенного текста",
+    diffOriginalLabel: "Оригинал",
+    diffCleanedLabel: "Очищенный",
+    diffProviderLabel: (provider) => `через ${provider}`,
+    diffAcceptBtn: "Принять",
+    diffRegenerateBtn: "Перегенерировать",
+    diffKeepOriginalBtn: "Оставить оригинал",
     dropzoneTitle: "Загрузить файл",
     dropzoneHint: ".md, .txt, .srt, .vtt (UTF-8 / Windows-1251)",
     scriptPlaceholder: "Вставьте или напишите сценарий в Markdown...",
@@ -304,6 +443,19 @@ export const DICTIONARIES: Record<Lang, Dictionary> = {
     toastEndOfScript: "Конец сценария",
     toastManualPause: "Пауза при ручной прокрутке",
     toastStorageFallback: "IndexedDB недоступна; сценарии сохраняются до закрытия вкладки.",
+    toastInvalidPin: "Неверный или пустой PIN. Проверьте PIN-код доступа.",
+    toastAudioTooLarge: "Аудиофайл превышает лимит 4.2 МБ.",
+    toastRateLimited: "Превышен лимит запросов. Подождите немного и попробуйте снова.",
+    toastMicUnsupported: "Запись с микрофона не поддерживается в этом браузере.",
+    toastMicDenied: "Доступ к микрофону запрещён.",
+    toastMicFailed: "Не удалось записать аудио. Попробуйте снова.",
+    toastTranscribed: "Аудио расшифровано",
+    toastEmptyTranscript: "Речь не распознана.",
+    toastTranscribeError: "Ошибка расшифровки. Попробуйте снова.",
+    toastCleanError: "Не удалось очистить текст. Попробуйте снова.",
+    toastCleanAccepted: "Очищенный текст принят",
+    toastKeptOriginal: "Оставлен оригинальный текст",
+    toastSentToStage: "Отправлено в телесуфлёр",
     defaultScriptName: (dateStr) => `Сценарий ${dateStr}`,
     sampleTitle: "Пример сценария для YouTube",
     sampleScript: RU_SAMPLE,

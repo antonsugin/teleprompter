@@ -71,6 +71,170 @@
           </div>
         </section>
 
+        <section class="panel" id="voicePanel">
+          <div class="panel-head">
+            <h2 data-i18n="panelVoice">Voice Brain-Dump</h2>
+            <span class="voice-pin-tag">PIN</span>
+          </div>
+          <div class="stack">
+            <div class="row">
+              <input
+                id="voicePinInput"
+                type="password"
+                autocomplete="off"
+                inputmode="text"
+                placeholder="Enter PIN for AI voice"
+                aria-label="Access PIN"
+              />
+              <button
+                type="button"
+                class="tool-button"
+                id="voicePinToggleBtn"
+                aria-label="Show PIN"
+                title="Show PIN"
+              >
+                👁
+              </button>
+            </div>
+
+            <div
+              class="segmented segmented-3"
+              id="voiceModeGroup"
+              role="group"
+              aria-label="Speech language mode"
+            >
+              <button
+                type="button"
+                data-voice-mode="ru-en"
+                data-i18n="voiceModeRuEn"
+              >
+                RU + EN
+              </button>
+              <button
+                type="button"
+                data-voice-mode="en"
+                data-i18n="voiceModeEn"
+              >
+                EN
+              </button>
+              <button
+                type="button"
+                data-voice-mode="auto"
+                data-i18n="voiceModeAuto"
+              >
+                Auto
+              </button>
+            </div>
+
+            <details class="terms-details">
+              <summary data-i18n="voiceCustomTermsSummary">
+                Custom terms (optional)
+              </summary>
+              <input
+                id="voiceCustomTermsInput"
+                type="text"
+                placeholder="Vercel, roadmap, brand or project names..."
+                aria-label="Custom terms (optional)"
+              />
+            </details>
+
+            <div class="row">
+              <button
+                type="button"
+                class="record-btn grow"
+                id="voiceRecordBtn"
+                data-i18n="voiceRecordBtn"
+              >
+                Record
+              </button>
+              <button
+                type="button"
+                class="primary grow"
+                id="voiceTranscribeBtn"
+                data-i18n="voiceTranscribeBtn"
+                disabled
+              >
+                Transcribe
+              </button>
+            </div>
+
+            <div class="record-meta" id="voiceRecordMeta" hidden>
+              <div class="record-live-row">
+                <span class="record-dot" aria-hidden="true"></span>
+                <span class="tabular" id="voiceRecordTimer">00:00</span>
+                <span class="tabular muted-text" id="voiceRecordSize">0 KB</span>
+                <span class="pill chunk-pill" id="voiceRecordChunks" hidden></span>
+              </div>
+              <p class="hint" data-i18n="voiceMobileHint">
+                Keep screen open while recording
+              </p>
+            </div>
+
+            <label class="dropzone" id="voiceAudioDropzone">
+              <strong data-i18n="voiceAudioDropTitle">Upload audio</strong>
+              <span data-i18n="voiceAudioDropHint"
+                >.m4a, .mp3, .wav, .webm, .ogg, .mp4 (max 4.2 MB)</span
+              >
+              <input
+                id="voiceAudioFileInput"
+                type="file"
+                accept=".m4a,.mp3,.wav,.webm,.ogg,.mp4,audio/*,video/mp4,video/webm"
+              />
+            </label>
+
+            <div class="hint" id="voiceSelectedFileInfo" hidden></div>
+            <audio
+              id="voiceAudioPreview"
+              class="voice-audio-preview"
+              controls
+              hidden
+            ></audio>
+
+            <div class="voice-busy" id="voiceBusyStatus" hidden></div>
+
+            <textarea
+              id="voiceTranscriptInput"
+              class="voice-transcript"
+              spellcheck="true"
+              placeholder="Raw transcript appears here. You can also paste rough notes to clean up..."
+              aria-label="Voice transcript"
+            ></textarea>
+
+            <div class="row">
+              <button
+                type="button"
+                class="primary grow"
+                id="voiceCleanBtn"
+                data-i18n="voiceCleanBtn"
+                disabled
+              >
+                Clean Up
+              </button>
+            </div>
+
+            <div class="row">
+              <button
+                type="button"
+                class="grow"
+                id="voiceSendReplaceBtn"
+                data-i18n="voiceSendReplaceBtn"
+                disabled
+              >
+                Replace script
+              </button>
+              <button
+                type="button"
+                class="grow"
+                id="voiceSendAppendBtn"
+                data-i18n="voiceSendAppendBtn"
+                disabled
+              >
+                Append
+              </button>
+            </div>
+          </div>
+        </section>
+
         <section class="panel">
           <h2 data-i18n="panelDisplay">Display &amp; Pace</h2>
           <div class="stack">
@@ -430,6 +594,76 @@
           Layout-independent bindings (works on EN &amp; RU keyboards and
           Bluetooth arrow-key foot pedals).
         </p>
+      </div>
+    </div>
+
+    <!-- Diff Review Modal (Original vs Cleaned Script) -->
+    <div
+      class="modal-backdrop"
+      id="diffModal"
+      hidden
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="diffHeading"
+    >
+      <div class="modal-card diff-card">
+        <div class="modal-header">
+          <div class="row">
+            <h2 id="diffHeading" data-i18n="diffHeading">
+              Review Cleaned Script
+            </h2>
+            <span class="pill" id="diffProviderBadge" hidden></span>
+          </div>
+          <button
+            type="button"
+            class="tool-button"
+            id="diffCloseBtn"
+            aria-label="Close"
+          >
+            ×
+          </button>
+        </div>
+
+        <div class="diff-grid">
+          <div class="diff-col">
+            <div class="diff-col-head" data-i18n="diffOriginalLabel">
+              Original
+            </div>
+            <div class="diff-body" id="diffOriginalPane"></div>
+          </div>
+          <div class="diff-col">
+            <div class="diff-col-head" data-i18n="diffCleanedLabel">
+              Cleaned
+            </div>
+            <div class="diff-body" id="diffCleanedPane"></div>
+          </div>
+        </div>
+
+        <div class="diff-actions">
+          <button
+            type="button"
+            class="primary"
+            id="diffAcceptBtn"
+            data-i18n="diffAcceptBtn"
+          >
+            Accept
+          </button>
+          <button
+            type="button"
+            id="diffRegenerateBtn"
+            data-i18n="diffRegenerateBtn"
+          >
+            Regenerate
+          </button>
+          <button
+            type="button"
+            class="ghost"
+            id="diffKeepOriginalBtn"
+            data-i18n="diffKeepOriginalBtn"
+          >
+            Keep Original
+          </button>
+        </div>
       </div>
     </div>
 
